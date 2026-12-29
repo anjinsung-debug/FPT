@@ -46,3 +46,6 @@ cd FPT
 | 파일 | 내용 |
 |---|---|
 | `prototype.html` | 화면, 스타일, 동작, 세 언어의 문구가 모두 들어 있는 프로토타입 |
+| [`docs/brd.md`](docs/brd.md) | 왜 만드는지, 목표와 범위 |
+| [`docs/requirements.md`](docs/requirements.md) | 기능 목록 |
+| [`docs/srs.md`](docs/srs.md) | 기능별 동작, 오류 처리, 확인 기준 |
