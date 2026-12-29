@@ -9,12 +9,18 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #fff; color: var(--ink); font: 16px/1.65 Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+  :lang(vi) { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  :lang(ko), :lang(en) { font-family: Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
   h1, h2, p { margin: 0; }
   h1 { font-size: 28px; line-height: 1.35; }
   h1:focus { outline: none; }
   h2 { font-size: 18px; margin-bottom: 12px; }
 
-  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; padding: 8px 24px; background: var(--wash); }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 64px; padding: 8px 24px; background: var(--wash); }
+  header b { margin-right: auto; }
+  .langs { display: flex; gap: 4px; }
+  .langs button { min-height: 44px; padding: 8px 12px; border-color: transparent; background: none; font-weight: 400; }
+  .langs button[aria-pressed=true] { background: #fff; border-color: var(--main); font-weight: 700; }
   main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 800px; margin: 0 auto; padding: 40px 24px 56px; }
   footer { padding: 12px 24px; text-align: center; font-size: 14px; color: var(--soft); }
   .screen { flex: 1; display: flex; flex-direction: column; gap: 28px; }
@@ -33,7 +39,7 @@
   .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
   .choices label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; }
   .choices label:has(:checked) { border-color: var(--main); background: var(--wash); font-weight: 700; }
-  .choices input { width: 18px; height: 18px; margin: 0; accent-color: var(--main); }
+  .choices input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--main); }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .row .label { margin: 0; }
   textarea { display: block; width: 100%; min-height: 200px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; color: inherit; resize: vertical; }
@@ -76,119 +82,185 @@
 </head>
 <body>
 <header>
-  <b id="headLeft">AI Interview Simulator</b>
-  <button class="plain" id="quit" hidden>면접 끝내기</button>
+  <b id="headLeft"></b>
+  <button class="plain" id="quit" data-t="quit" hidden></button>
+  <div class="langs" id="langs" role="group">
+    <button type="button" data-ui="ko" lang="ko">한국어</button>
+    <button type="button" data-ui="en" lang="en">English</button>
+    <button type="button" data-ui="vi" lang="vi">Tiếng Việt</button>
+  </div>
 </header>
 
 <main>
   <form class="screen" id="start" novalidate>
-    <h1 tabindex="-1">면접 준비</h1>
+    <h1 tabindex="-1" data-t="setup"></h1>
     <fieldset>
-      <legend>면접 언어</legend>
+      <legend data-t="interviewLang"></legend>
       <div class="choices">
-        <label><input type="radio" name="lang" value="ko" checked>한국어</label>
-        <label><input type="radio" name="lang" value="en">English</label>
+        <label lang="ko"><input type="radio" name="lang" value="ko" checked>한국어</label>
+        <label lang="en"><input type="radio" name="lang" value="en">English</label>
+        <label lang="vi"><input type="radio" name="lang" value="vi">Tiếng Việt</label>
       </div>
     </fieldset>
     <fieldset>
-      <legend>희망 직무</legend>
+      <legend data-t="job"></legend>
       <div class="choices">
-        <label><input type="radio" name="job" value="dev" checked>IT 개발</label>
-        <label><input type="radio" name="job" value="marketing">마케팅</label>
-        <label><input type="radio" name="job" value="sales">영업·고객 응대</label>
+        <label><input type="radio" name="job" value="dev" checked><span data-t="dev"></span></label>
+        <label><input type="radio" name="job" value="marketing"><span data-t="marketing"></span></label>
+        <label><input type="radio" name="job" value="sales"><span data-t="sales"></span></label>
       </div>
     </fieldset>
     <div>
       <div class="row">
-        <label class="label" for="resume">자기소개서</label>
-        <button type="button" class="plain" id="sample">예시 넣기</button>
+        <label class="label" for="resume" data-t="resume"></label>
+        <button type="button" class="plain" id="sample" data-t="useSample"></button>
       </div>
-      <textarea id="resume" placeholder="자기소개서를 붙여넣으세요" aria-describedby="resumeHint resumeError"></textarea>
-      <p class="error" id="resumeError" role="alert" hidden>자기소개서를 입력해야 면접을 시작할 수 있습니다.</p>
-      <p class="hint" id="resumeHint">면접이 끝나고 화면을 닫으면 삭제됩니다.</p>
+      <textarea id="resume" aria-describedby="resumeHint resumeError"></textarea>
+      <p class="error" id="resumeError" role="alert" data-t="resumeError" hidden></p>
+      <p class="hint" id="resumeHint" data-t="resumeHint"></p>
     </div>
     <div>
       <div class="actions">
-        <button type="button" id="mic">마이크 확인</button>
-        <button type="button" class="main" id="begin">면접 시작</button>
+        <button type="button" id="mic" data-t="mic"></button>
+        <button type="button" class="main" id="begin" data-t="begin"></button>
       </div>
-      <p class="hint" id="micMsg" role="status" style="text-align:right"></p>
+      <div role="status"><p class="hint" id="micMsg" data-t="micMsg" style="text-align:right" hidden></p></div>
     </div>
   </form>
 
   <section class="screen center" id="loading" hidden>
     <h1 tabindex="-1" id="loadingText"></h1>
-    <p>잠시만 기다려 주세요.</p>
+    <p data-t="wait"></p>
   </section>
 
   <section class="screen center" id="listen" hidden>
-    <div class="person" id="person" role="img" aria-label="AI 면접관">
+    <div class="person" id="person" role="img">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.4 3.8-7 8.5-7s8.5 2.6 8.5 7z"/></svg>
     </div>
     <h1 class="question" tabindex="-1" data-question></h1>
     <p id="listenMsg" role="status"></p>
     <div class="actions">
-      <button id="replay">다시 듣기</button>
-      <button class="main" id="record">답변 시작</button>
+      <button id="replay" data-t="replay"></button>
+      <button class="main" id="record" data-t="record"></button>
     </div>
   </section>
 
   <section class="screen center" id="recording" hidden>
     <h1 class="question" tabindex="-1" data-question></h1>
     <div class="wave" id="wave" aria-hidden="true"></div>
-    <p class="timer">녹음 중 <span id="time">0:00</span></p>
-    <button class="main" id="stop">답변 마치기</button>
+    <p class="timer"><span data-t="recordingNow"></span> <span id="time">0:00</span></p>
+    <button class="main" id="stop" data-t="stop"></button>
   </section>
 
   <section class="screen" id="check" hidden>
-    <h1 tabindex="-1">답변 확인</h1>
+    <h1 tabindex="-1" data-t="check"></h1>
     <div>
-      <div class="label">질문</div>
+      <div class="label" data-t="question"></div>
       <p data-question></p>
     </div>
     <div>
-      <div class="label">내 답변</div>
-      <div class="answer">(예시) 실제 서비스에서는 말한 내용이 글로 바뀌어 여기에 표시됩니다.</div>
-      <p class="hint">음성을 글로 바꾼 결과입니다. 잘못 바뀌었으면 다시 답변하세요.</p>
+      <div class="label" data-t="myAnswer"></div>
+      <div class="answer" data-t="answerSample"></div>
+      <p class="hint" data-t="answerHint"></p>
     </div>
     <div class="actions">
-      <button id="retry">다시 답변</button>
+      <button id="retry" data-t="retry"></button>
       <button class="main" id="next"></button>
     </div>
   </section>
 
   <section class="screen" id="report" hidden>
-    <h1 tabindex="-1">면접 결과</h1>
-    <p class="summary">경험을 솔직하게 설명했습니다. 본인이 한 행동과 결과를 숫자로 말하면 더 설득력이 있습니다.</p>
+    <h1 tabindex="-1" data-t="report"></h1>
+    <p class="summary" data-t="summary"></p>
     <div>
-      <h2>항목별 점수</h2>
+      <h2 data-t="scores"></h2>
       <div class="scores" id="scores"></div>
     </div>
     <div>
-      <h2>답변별 피드백</h2>
+      <h2 data-t="feedback"></h2>
       <div id="feedback"></div>
     </div>
     <div>
-      <div class="actions"><button class="main" id="again">새 면접 시작</button></div>
-      <p class="hint" style="text-align:right">결과는 저장되지 않습니다. 새 면접을 시작하거나 화면을 닫으면 사라집니다.</p>
+      <div class="actions"><button class="main" id="again" data-t="again"></button></div>
+      <p class="hint" style="text-align:right" data-t="notSaved"></p>
     </div>
   </section>
 </main>
 
-<footer>프로토타입입니다. AI와 녹음은 연결되지 않았고, 질문과 결과는 모두 예시입니다.</footer>
+<footer data-t="footer"></footer>
 
 <dialog id="quitDialog" aria-labelledby="quitTitle">
-  <h2 id="quitTitle">면접을 끝낼까요?</h2>
+  <h2 id="quitTitle" data-t="quitTitle"></h2>
   <p id="quitText"></p>
   <div class="actions">
-    <button id="stay">계속하기</button>
-    <button class="main" id="leave">면접 끝내기</button>
+    <button id="stay" data-t="stay"></button>
+    <button class="main" id="leave" data-t="quit"></button>
   </div>
 </dialog>
 
 <script>
 const $ = id => document.getElementById(id);
 
+// 화면 문구. 새 문구는 세 언어에 같은 이름으로 추가한다
+const TEXT = {
+  ko: {
+    title: "AI Interview Simulator 프로토타입", chooseUi: "화면 언어", quit: "면접 끝내기",
+    setup: "면접 준비", interviewLang: "면접 언어", job: "희망 직무", dev: "IT 개발", marketing: "마케팅", sales: "영업·고객 응대",
+    resume: "자기소개서", useSample: "예시 넣기", resumePlaceholder: "자기소개서를 붙여넣으세요",
+    resumeError: "자기소개서를 입력해야 면접을 시작할 수 있습니다.", resumeHint: "면접이 끝나고 화면을 닫으면 삭제됩니다.",
+    mic: "마이크 확인", micMsg: "프로토타입에서는 마이크를 사용하지 않습니다.", begin: "면접 시작",
+    preparing: "질문을 준비하고 있습니다", analyzing: "답변을 분석하고 있습니다", wait: "잠시만 기다려 주세요.",
+    interviewer: "AI 면접관", reading: "질문을 읽고 있습니다", ready: "준비되면 답변을 시작하세요", replay: "다시 듣기", record: "답변 시작",
+    recordingNow: "녹음 중", stop: "답변 마치기",
+    check: "답변 확인", question: "질문", myAnswer: "내 답변", answerSample: "(예시) 실제 서비스에서는 말한 내용이 글로 바뀌어 여기에 표시됩니다.",
+    answerHint: "음성을 글로 바꾼 결과입니다. 잘못 바뀌었으면 다시 답변하세요.", retry: "다시 답변", next: "다음 질문", viewReport: "리포트 보기",
+    report: "면접 결과", summary: "경험을 솔직하게 설명했습니다. 본인이 한 행동과 결과를 숫자로 말하면 더 설득력이 있습니다.",
+    scores: "항목별 점수", relevance: "질문 적합성", specificity: "구체성", logic: "논리", jobFit: "직무 연관성",
+    feedback: "답변별 피드백", good: "잘한 점: 질문에 맞는 경험을 골라 말했습니다.", improve: "고칠 점: 행동한 뒤 무엇이 달라졌는지 빠졌습니다.", tip: "답변 예시: 상황, 내가 한 행동, 결과 순서로 말해보세요.",
+    again: "새 면접 시작", notSaved: "결과는 저장되지 않습니다. 새 면접을 시작하거나 화면을 닫으면 사라집니다.",
+    footer: "프로토타입입니다. AI와 녹음은 연결되지 않았고, 질문과 결과는 모두 예시입니다.",
+    quitTitle: "면접을 끝낼까요?", quitSome: "지금까지 확인한 답변으로 리포트를 만듭니다.", quitNone: "확인한 답변이 없어 리포트 없이 처음 화면으로 돌아갑니다.", stay: "계속하기",
+    qShort: n => `질문 ${n}`, qOf: (n, all) => `질문 ${n} / ${all}`, qFollow: n => `질문 ${n}의 꼬리 질문`
+  },
+  en: {
+    title: "AI Interview Simulator Prototype", chooseUi: "Display language", quit: "End interview",
+    setup: "Set up your interview", interviewLang: "Interview language", job: "Target job", dev: "IT development", marketing: "Marketing", sales: "Sales and customer service",
+    resume: "Cover letter", useSample: "Use an example", resumePlaceholder: "Paste your cover letter here",
+    resumeError: "Add your cover letter to start the interview.", resumeHint: "Deleted when you finish the interview and close this page.",
+    mic: "Check microphone", micMsg: "This prototype does not use the microphone.", begin: "Start interview",
+    preparing: "Preparing your questions", analyzing: "Reviewing your answers", wait: "This will take a moment.",
+    interviewer: "AI interviewer", reading: "Reading the question aloud", ready: "Start your answer when you are ready", replay: "Listen again", record: "Start answer",
+    recordingNow: "Recording", stop: "Finish answer",
+    check: "Check your answer", question: "Question", myAnswer: "Your answer", answerSample: "(Example) In the real service, what you say will appear here as text.",
+    answerHint: "This is your speech turned into text. If it is wrong, answer again.", retry: "Answer again", next: "Next question", viewReport: "View report",
+    report: "Interview results", summary: "You described your experience honestly. Using numbers to explain what you did and what changed would make your answers more convincing.",
+    scores: "Scores", relevance: "Relevance", specificity: "Specificity", logic: "Logic", jobFit: "Job fit",
+    feedback: "Feedback on each answer", good: "What went well: You chose an experience that fits the question.", improve: "What to improve: You did not say what changed after you acted.", tip: "Try this: Describe the situation, then what you did, then the result.",
+    again: "Start a new interview", notSaved: "Results are not saved. They disappear when you start a new interview or close this page.",
+    footer: "This is a prototype. AI and recording are not connected, and all questions and results are examples.",
+    quitTitle: "End the interview?", quitSome: "Your report will use the answers you have finished so far.", quitNone: "You have not finished an answer yet, so you will go back to the start without a report.", stay: "Keep going",
+    qShort: n => `Question ${n}`, qOf: (n, all) => `Question ${n} of ${all}`, qFollow: n => `Follow-up to question ${n}`
+  },
+  vi: {
+    title: "Bản mẫu AI Interview Simulator", chooseUi: "Ngôn ngữ hiển thị", quit: "Kết thúc phỏng vấn",
+    setup: "Chuẩn bị phỏng vấn", interviewLang: "Ngôn ngữ phỏng vấn", job: "Vị trí mong muốn", dev: "Phát triển CNTT", marketing: "Marketing", sales: "Bán hàng và chăm sóc khách hàng",
+    resume: "Thư xin việc", useSample: "Dùng ví dụ", resumePlaceholder: "Dán thư xin việc của bạn vào đây",
+    resumeError: "Hãy nhập thư xin việc để bắt đầu phỏng vấn.", resumeHint: "Nội dung sẽ bị xóa khi bạn kết thúc phỏng vấn và đóng trang này.",
+    mic: "Kiểm tra micro", micMsg: "Bản mẫu này không sử dụng micro.", begin: "Bắt đầu phỏng vấn",
+    preparing: "Đang chuẩn bị câu hỏi", analyzing: "Đang phân tích câu trả lời", wait: "Vui lòng chờ một chút.",
+    interviewer: "Người phỏng vấn AI", reading: "Đang đọc câu hỏi", ready: "Hãy bắt đầu trả lời khi bạn sẵn sàng", replay: "Nghe lại", record: "Bắt đầu trả lời",
+    recordingNow: "Đang ghi âm", stop: "Trả lời xong",
+    check: "Kiểm tra câu trả lời", question: "Câu hỏi", myAnswer: "Câu trả lời của bạn", answerSample: "(Ví dụ) Trong dịch vụ thật, lời nói của bạn sẽ được chuyển thành văn bản và hiển thị ở đây.",
+    answerHint: "Đây là lời nói của bạn được chuyển thành văn bản. Nếu chưa đúng, hãy trả lời lại.", retry: "Trả lời lại", next: "Câu hỏi tiếp theo", viewReport: "Xem báo cáo",
+    report: "Kết quả phỏng vấn", summary: "Bạn đã trình bày kinh nghiệm một cách chân thật. Câu trả lời sẽ thuyết phục hơn nếu bạn dùng số liệu để nói về việc mình đã làm và kết quả đạt được.",
+    scores: "Điểm theo tiêu chí", relevance: "Đúng trọng tâm", specificity: "Tính cụ thể", logic: "Tính logic", jobFit: "Phù hợp vị trí",
+    feedback: "Nhận xét từng câu trả lời", good: "Điểm tốt: Bạn đã chọn kinh nghiệm phù hợp với câu hỏi.", improve: "Cần cải thiện: Bạn chưa nói điều gì đã thay đổi sau khi bạn hành động.", tip: "Gợi ý: Hãy nói theo thứ tự tình huống, việc bạn đã làm, rồi kết quả.",
+    again: "Bắt đầu phỏng vấn mới", notSaved: "Kết quả không được lưu và sẽ mất khi bạn bắt đầu phỏng vấn mới hoặc đóng trang này.",
+    footer: "Đây là bản mẫu. AI và ghi âm chưa được kết nối, mọi câu hỏi và kết quả đều là ví dụ.",
+    quitTitle: "Kết thúc phỏng vấn?", quitSome: "Báo cáo sẽ dựa trên những câu bạn đã trả lời xong.", quitNone: "Bạn chưa trả lời xong câu nào nên sẽ quay lại màn hình đầu mà không có báo cáo.", stay: "Tiếp tục",
+    qShort: n => `Câu hỏi ${n}`, qOf: (n, all) => `Câu hỏi ${n} / ${all}`, qFollow: n => `Câu hỏi phụ của câu ${n}`
+  }
+};
 const QUESTIONS = {
   ko: {
     first: "자기소개를 해주세요.",
@@ -205,47 +277,90 @@ const QUESTIONS = {
     sales: ["You worked at a café. How did you help an unhappy customer?", "Tell me about a goal you set and reached."],
     last: ["How did you handle a disagreement with a teammate?", "Why are you applying for this role?"],
     follow: "Could you tell me more about what you personally did?"
+  },
+  vi: {
+    first: "Bạn hãy giới thiệu về bản thân.",
+    dev: ["Bạn đã phụ trách chức năng đăng nhập trong một dự án nhóm. Vấn đề khó nhất là gì?", "Vì sao bạn chọn những công nghệ đã dùng trong dự án đó?"],
+    marketing: ["Bạn đã quản lý mạng xã hội của câu lạc bộ. Hoạt động nào hiệu quả nhất?", "Bạn đã xác định đối tượng của hoạt động đó như thế nào?"],
+    sales: ["Bạn đã làm việc ở quán cà phê. Bạn đã xử lý thế nào khi khách hàng không hài lòng?", "Hãy kể về một mục tiêu bạn đã đặt ra và đạt được."],
+    last: ["Bạn đã giải quyết thế nào khi bất đồng ý kiến với thành viên trong nhóm?", "Vì sao bạn ứng tuyển vào vị trí này?"],
+    follow: "Bạn có thể nói rõ hơn về việc chính bạn đã làm lúc đó không?"
   }
 };
 const SAMPLE = {
-  dev: "팀 프로젝트에서 로그인 기능을 맡아 개발했습니다. 로그인이 자주 풀리는 문제를 찾아 팀원과 함께 해결했습니다.",
-  marketing: "동아리 SNS를 1년 동안 운영했습니다. 신입생을 위한 게시물을 기획하고 반응을 비교하며 내용을 바꿨습니다.",
-  sales: "카페에서 1년 동안 일했습니다. 손님의 불만을 끝까지 듣고, 바로 할 수 있는 해결 방법을 먼저 제안했습니다."
+  ko: {
+    dev: "팀 프로젝트에서 로그인 기능을 맡아 개발했습니다. 로그인이 자주 풀리는 문제를 찾아 팀원과 함께 해결했습니다.",
+    marketing: "동아리 SNS를 1년 동안 운영했습니다. 신입생을 위한 게시물을 기획하고 반응을 비교하며 내용을 바꿨습니다.",
+    sales: "카페에서 1년 동안 일했습니다. 손님의 불만을 끝까지 듣고, 바로 할 수 있는 해결 방법을 먼저 제안했습니다."
+  },
+  en: {
+    dev: "I built the login feature in a team project. I found out why users were often logged out and fixed the problem with my teammates.",
+    marketing: "I ran my club's social media for a year. I planned posts for new students, compared how people responded, and changed the content.",
+    sales: "I worked at a café for a year. I listened to each complaint in full, then offered a solution we could provide right away."
+  },
+  vi: {
+    dev: "Tôi đã phát triển chức năng đăng nhập trong một dự án nhóm. Tôi tìm ra nguyên nhân người dùng thường bị đăng xuất và cùng các bạn trong nhóm khắc phục.",
+    marketing: "Tôi đã quản lý mạng xã hội của câu lạc bộ trong một năm. Tôi lên kế hoạch bài đăng cho sinh viên mới, so sánh phản hồi và điều chỉnh nội dung.",
+    sales: "Tôi đã làm việc ở quán cà phê trong một năm. Tôi lắng nghe hết ý kiến của khách, rồi đề xuất cách giải quyết có thể làm ngay."
+  }
 };
-const JOBS = { dev: "IT 개발", marketing: "마케팅", sales: "영업·고객 응대" };
-const SCORES = [["질문 적합성", 4], ["구체성", 3], ["논리", 4], ["직무 연관성", 3]];
+const LANG_NAMES = { ko: "한국어", en: "English", vi: "Tiếng Việt" };
+const SCORES = [["relevance", 4], ["specificity", 3], ["logic", 4], ["jobFit", 3]];
 const FOLLOW_AFTER = 1; // 질문 2 다음에 꼬리 질문 예시를 한 번 보여준다
 
-let lang, job, steps, step, answered, seconds, wait, tick;
+let ui = "ko", screen = "start", loadingKey = "preparing", listenKey = "reading", langChosen = false;
+let lang, job, steps = [], step = 0, answered = 0, seconds, wait, tick;
 
 const picked = name => document.querySelector(`input[name=${name}]:checked`).value;
+const shortLabel = s => s.follow ? TEXT[ui].qFollow(s.n) : TEXT[ui].qShort(s.n);
+
+// 현재 상태를 고른 화면 언어로 그린다. 진행 상황과 초점은 건드리지 않는다
+function render() {
+  const t = TEXT[ui];
+  document.documentElement.lang = ui;
+  document.title = t.title;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t[el.dataset.t]);
+  document.querySelectorAll("[data-step]").forEach(el => el.textContent = shortLabel(steps[el.dataset.step]));
+  document.querySelectorAll("[data-ui]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ui === ui));
+  $("langs").setAttribute("aria-label", t.chooseUi);
+  $("person").setAttribute("aria-label", t.interviewer);
+  $("resume").placeholder = t.resumePlaceholder;
+  $("loadingText").textContent = t[loadingKey];
+  $("listenMsg").textContent = t[listenKey];
+  $("next").textContent = step === steps.length - 1 ? t.viewReport : t.next;
+
+  const interviewing = ["listen", "recording", "check"].includes(screen);
+  const s = steps[step];
+  $("quit").hidden = !interviewing;
+  $("headLeft").textContent = interviewing ? (s.follow ? t.qFollow(s.n) : t.qOf(s.n, steps.length - 1))
+    : screen === "report" ? `${LANG_NAMES[lang]}, ${t[job]}` : "AI Interview Simulator";
+}
 
 function show(id) {
   clearTimeout(wait);
   clearInterval(tick);
+  screen = id;
   document.querySelectorAll(".screen").forEach(s => s.hidden = s.id !== id);
-  const interviewing = ["listen", "recording", "check"].includes(id);
-  $("quit").hidden = !interviewing;
-  $("headLeft").textContent = interviewing ? steps[step].label
-    : id === "report" ? `${lang === "ko" ? "한국어" : "English"}, ${JOBS[job]}` : "AI Interview Simulator";
+  render();
   scrollTo(0, 0);
   $(id).querySelector("h1").focus();
 }
 
-function load(text, then) {
-  $("loadingText").textContent = text;
+function load(key, then) {
+  loadingKey = key;
   show("loading");
   wait = setTimeout(then, 1500);
 }
 
 function speak() {
   clearTimeout(wait);
-  $("person").classList.add("speaking");
-  $("listenMsg").textContent = "질문을 읽고 있습니다";
-  wait = setTimeout(() => {
-    $("person").classList.remove("speaking");
-    $("listenMsg").textContent = "준비되면 답변을 시작하세요";
-  }, 3000);
+  const set = key => {
+    listenKey = key;
+    $("person").classList.toggle("speaking", key === "reading");
+    $("listenMsg").textContent = TEXT[ui][key];
+  };
+  set("reading");
+  wait = setTimeout(set, 3000, "ready");
 }
 
 function ask() {
@@ -268,27 +383,29 @@ function startRecording() {
 }
 
 function openReport() {
-  load("답변을 분석하고 있습니다", () => {
-    $("feedback").replaceChildren(...steps.slice(0, answered).map((s, i) => {
-      const box = document.createElement("details");
-      box.open = i === 0;
-      const title = document.createElement("summary");
-      title.textContent = `${s.short}. ${s.text}`;
-      const list = document.createElement("ul");
-      for (const line of ["잘한 점: 질문에 맞는 경험을 골라 말했습니다.", "고칠 점: 행동한 뒤 무엇이 달라졌는지 빠졌습니다.", "답변 예시: 상황, 내가 한 행동, 결과 순서로 말해보세요."]) {
-        const li = document.createElement("li");
-        li.textContent = line;
-        list.append(li);
-      }
-      box.append(title, list);
-      return box;
-    }));
+  load("analyzing", () => {
+    $("feedback").innerHTML = steps.slice(0, answered).map((s, i) => `<details${i ? "" : " open"}>
+      <summary><span data-step="${i}"></span>. <span lang="${lang}">${s.text}</span></summary>
+      <ul><li data-t="good"></li><li data-t="improve"></li><li data-t="tip"></li></ul></details>`).join("");
     show("report");
   });
 }
 
+$("langs").onclick = e => {
+  const to = e.target.dataset.ui;
+  if (!to) return;
+  // 예시 자기소개서를 고치지 않았으면 새 언어의 예시로 바꾼다
+  const sample = Object.keys(SAMPLE[ui]).find(k => SAMPLE[ui][k] === $("resume").value);
+  if (sample) $("resume").value = SAMPLE[to][sample];
+  ui = to;
+  // 면접 언어를 직접 고르기 전에는 화면 언어를 따라간다
+  if (!langChosen) document.querySelector(`input[name=lang][value=${ui}]`).checked = true;
+  render();
+};
+document.querySelectorAll("input[name=lang]").forEach(el => el.onchange = () => langChosen = true);
+
 // 노션 임베드는 폼 제출을 막으므로 submit 대신 클릭으로 처리한다
-$("begin").addEventListener("click", () => {
+$("begin").onclick = () => {
   const empty = !$("resume").value.trim();
   $("resumeError").hidden = !empty;
   $("resume").setAttribute("aria-invalid", empty);
@@ -297,36 +414,32 @@ $("begin").addEventListener("click", () => {
   lang = picked("lang");
   job = picked("job");
   const q = QUESTIONS[lang];
-  const main = [q.first, ...q[job], ...q.last];
-  steps = main.map((text, i) => ({ text, label: `질문 ${i + 1} / ${main.length}`, short: `질문 ${i + 1}` }));
-  steps.splice(FOLLOW_AFTER + 1, 0, { text: q.follow, label: `질문 ${FOLLOW_AFTER + 1}의 꼬리 질문`, short: `질문 ${FOLLOW_AFTER + 1}의 꼬리 질문` });
+  steps = [q.first, ...q[job], ...q.last].map((text, i) => ({ text, n: i + 1 }));
+  steps.splice(FOLLOW_AFTER + 1, 0, { text: q.follow, n: FOLLOW_AFTER + 1, follow: true });
   step = answered = 0;
-  load("질문을 준비하고 있습니다", ask);
-});
-$("resume").addEventListener("input", () => {
+  load("preparing", ask);
+};
+$("resume").oninput = () => {
   $("resumeError").hidden = true;
   $("resume").removeAttribute("aria-invalid");
-});
-$("sample").onclick = () => {
-  $("resume").value = SAMPLE[picked("job")];
-  $("resume").dispatchEvent(new Event("input"));
 };
-$("mic").onclick = () => $("micMsg").textContent = "프로토타입에서는 마이크를 사용하지 않습니다.";
+$("sample").onclick = () => {
+  $("resume").value = SAMPLE[ui][picked("job")];
+  $("resume").oninput();
+};
+$("mic").onclick = () => $("micMsg").hidden = false;
 
 $("replay").onclick = speak;
 $("record").onclick = startRecording;
 $("retry").onclick = startRecording;
-$("stop").onclick = () => {
-  $("next").textContent = step === steps.length - 1 ? "리포트 보기" : "다음 질문";
-  show("check");
-};
+$("stop").onclick = () => show("check");
 $("next").onclick = () => {
   answered = ++step;
   if (step === steps.length) { step--; openReport(); } else ask();
 };
 
 $("quit").onclick = () => {
-  $("quitText").textContent = answered ? "지금까지 확인한 답변으로 리포트를 만듭니다." : "확인한 답변이 없어 리포트 없이 처음 화면으로 돌아갑니다.";
+  $("quitText").textContent = answered ? TEXT[ui].quitSome : TEXT[ui].quitNone;
   $("quitDialog").showModal();
 };
 $("stay").onclick = () => $("quitDialog").close();
@@ -336,12 +449,15 @@ $("leave").onclick = () => {
 };
 $("again").onclick = () => {
   $("start").reset();
-  $("micMsg").textContent = "";
+  langChosen = false;
+  document.querySelector(`input[name=lang][value=${ui}]`).checked = true;
+  $("micMsg").hidden = true;
   show("start");
 };
 
 $("wave").innerHTML = Array.from({ length: 17 }, (_, i) => `<i style="animation-delay:-${(i * 0.37 % 1.8).toFixed(2)}s"></i>`).join("");
-$("scores").innerHTML = SCORES.map(([name, n]) => `<span>${name}</span><div class="track"><i style="width:${n * 20}%"></i></div><span>${n} / 5</span>`).join("");
+$("scores").innerHTML = SCORES.map(([key, n]) => `<span data-t="${key}"></span><div class="track"><i style="width:${n * 20}%"></i></div><span>${n} / 5</span>`).join("");
+render();
 </script>
 </body>
 </html>
