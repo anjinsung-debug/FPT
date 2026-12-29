@@ -40,10 +40,13 @@
   .choices label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; }
   .choices label:has(:checked) { border-color: var(--main); background: var(--wash); font-weight: 700; }
   .choices input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--main); }
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .row .label { margin: 0; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .row { margin-bottom: 8px; }
+  .row .label { margin: 0 auto 0 0; }
   textarea { display: block; width: 100%; min-height: 200px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; color: inherit; resize: vertical; }
   textarea[aria-invalid=true] { border-color: var(--rec); }
+  .file { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .file p { flex: 1; }
   .hint { font-size: 14px; color: var(--soft); margin-top: 6px; }
   .error { color: var(--rec); font-weight: 700; margin-top: 6px; }
 
@@ -74,6 +77,8 @@
   @media (max-width: 480px) {
     header { padding: 8px 16px; }
     main { padding: 28px 16px 40px; }
+    .row { gap: 4px; }
+    .row button { padding: 10px 12px; }
     .question { font-size: 21px; }
     .scores { grid-template-columns: 6.2em 1fr 2.6em; gap: 14px 10px; }
   }
@@ -113,9 +118,12 @@
     <div>
       <div class="row">
         <label class="label" for="resume" data-t="resume"></label>
+        <button type="button" id="upload" data-t="upload"></button>
         <button type="button" class="plain" id="sample" data-t="useSample"></button>
+        <input type="file" id="file" accept=".txt,.pdf,.docx" hidden>
       </div>
       <textarea id="resume" aria-describedby="resumeHint resumeError"></textarea>
+      <div role="status"><div class="file" id="fileBox" hidden><p id="fileNote"></p><button type="button" class="plain" id="removeFile" data-t="removeFile"></button></div></div>
       <p class="error" id="resumeError" role="alert" data-t="resumeError" hidden></p>
       <p class="hint" id="resumeHint" data-t="resumeHint"></p>
     </div>
@@ -206,8 +214,10 @@ const TEXT = {
   ko: {
     title: "AI Interview Simulator 프로토타입", chooseUi: "화면 언어", quit: "면접 끝내기",
     setup: "면접 준비", interviewLang: "면접 언어", job: "희망 직무", dev: "IT 개발", marketing: "마케팅", sales: "영업·고객 응대",
-    resume: "자기소개서", useSample: "예시 넣기", resumePlaceholder: "자기소개서를 붙여넣으세요",
-    resumeError: "자기소개서를 입력해야 면접을 시작할 수 있습니다.", resumeHint: "면접이 끝나고 화면을 닫으면 삭제됩니다.",
+    resume: "자기소개서", useSample: "예시 넣기", upload: "파일 올리기", removeFile: "파일 빼기", resumePlaceholder: "자기소개서를 붙여넣거나 파일을 올리세요",
+    fileType: "TXT, PDF, DOCX 파일만 올릴 수 있습니다.", fileSize: "5MB보다 작은 파일을 올려주세요.", fileEmpty: "파일에 글이 없습니다. 다른 파일을 올리거나 직접 붙여넣으세요.",
+    fileRead: name => `${name}의 내용을 불러왔습니다. 확인하고 필요하면 고치세요.`, fileAttached: name => `${name} 파일을 올렸습니다. 프로토타입에서는 PDF와 DOCX의 내용을 읽지 않습니다.`,
+    resumeError: "자기소개서를 입력하거나 파일을 올려야 면접을 시작할 수 있습니다.", resumeHint: "TXT, PDF, DOCX, 5MB 이하. 면접이 끝나고 화면을 닫으면 삭제됩니다.",
     mic: "마이크 확인", micMsg: "프로토타입에서는 마이크를 사용하지 않습니다.", begin: "면접 시작",
     preparing: "질문을 준비하고 있습니다", analyzing: "답변을 분석하고 있습니다", wait: "잠시만 기다려 주세요.",
     interviewer: "AI 면접관", reading: "질문을 읽고 있습니다", ready: "준비되면 답변을 시작하세요", replay: "다시 듣기", record: "답변 시작",
@@ -225,8 +235,10 @@ const TEXT = {
   en: {
     title: "AI Interview Simulator Prototype", chooseUi: "Display language", quit: "End interview",
     setup: "Set up your interview", interviewLang: "Interview language", job: "Target job", dev: "IT development", marketing: "Marketing", sales: "Sales and customer service",
-    resume: "Cover letter", useSample: "Use an example", resumePlaceholder: "Paste your cover letter here",
-    resumeError: "Add your cover letter to start the interview.", resumeHint: "Deleted when you finish the interview and close this page.",
+    resume: "Cover letter", useSample: "Use example", upload: "Upload file", removeFile: "Remove file", resumePlaceholder: "Paste your cover letter or upload a file",
+    fileType: "Upload a TXT, PDF, or DOCX file.", fileSize: "Upload a file smaller than 5 MB.", fileEmpty: "This file has no text. Upload another file or paste your cover letter.",
+    fileRead: name => `Loaded the text from ${name}. Check it and edit if needed.`, fileAttached: name => `Uploaded ${name}. This prototype does not read PDF or DOCX files.`,
+    resumeError: "Add your cover letter or upload a file to start the interview.", resumeHint: "TXT, PDF, or DOCX, up to 5 MB. Deleted when you finish the interview and close this page.",
     mic: "Check microphone", micMsg: "This prototype does not use the microphone.", begin: "Start interview",
     preparing: "Preparing your questions", analyzing: "Reviewing your answers", wait: "This will take a moment.",
     interviewer: "AI interviewer", reading: "Reading the question aloud", ready: "Start your answer when you are ready", replay: "Listen again", record: "Start answer",
@@ -244,8 +256,10 @@ const TEXT = {
   vi: {
     title: "Bản mẫu AI Interview Simulator", chooseUi: "Ngôn ngữ hiển thị", quit: "Kết thúc phỏng vấn",
     setup: "Chuẩn bị phỏng vấn", interviewLang: "Ngôn ngữ phỏng vấn", job: "Vị trí mong muốn", dev: "Phát triển CNTT", marketing: "Marketing", sales: "Bán hàng và chăm sóc khách hàng",
-    resume: "Thư xin việc", useSample: "Dùng ví dụ", resumePlaceholder: "Dán thư xin việc của bạn vào đây",
-    resumeError: "Hãy nhập thư xin việc để bắt đầu phỏng vấn.", resumeHint: "Nội dung sẽ bị xóa khi bạn kết thúc phỏng vấn và đóng trang này.",
+    resume: "Thư xin việc", useSample: "Dùng ví dụ", upload: "Tải tệp lên", removeFile: "Bỏ tệp", resumePlaceholder: "Dán thư xin việc hoặc tải tệp lên",
+    fileType: "Chỉ có thể tải lên tệp TXT, PDF hoặc DOCX.", fileSize: "Hãy tải lên tệp nhỏ hơn 5 MB.", fileEmpty: "Tệp này không có nội dung chữ. Hãy tải tệp khác hoặc dán trực tiếp.",
+    fileRead: name => `Đã lấy nội dung từ ${name}. Hãy kiểm tra và chỉnh sửa nếu cần.`, fileAttached: name => `Đã tải lên ${name}. Bản mẫu này không đọc nội dung tệp PDF và DOCX.`,
+    resumeError: "Hãy nhập thư xin việc hoặc tải tệp lên để bắt đầu phỏng vấn.", resumeHint: "TXT, PDF, DOCX, tối đa 5 MB. Nội dung sẽ bị xóa khi bạn kết thúc phỏng vấn và đóng trang này.",
     mic: "Kiểm tra micro", micMsg: "Bản mẫu này không sử dụng micro.", begin: "Bắt đầu phỏng vấn",
     preparing: "Đang chuẩn bị câu hỏi", analyzing: "Đang phân tích câu trả lời", wait: "Vui lòng chờ một chút.",
     interviewer: "Người phỏng vấn AI", reading: "Đang đọc câu hỏi", ready: "Hãy bắt đầu trả lời khi bạn sẵn sàng", replay: "Nghe lại", record: "Bắt đầu trả lời",
@@ -309,6 +323,7 @@ const SCORES = [["relevance", 4], ["specificity", 3], ["logic", 4], ["jobFit", 3
 const FOLLOW_AFTER = 1; // 질문 2 다음에 꼬리 질문 예시를 한 번 보여준다
 
 let ui = "ko", screen = "start", loadingKey = "preparing", listenKey = "reading", langChosen = false;
+let file = null; // { name, read, text }: read이면 내용이 입력칸에 들어간 상태
 let lang, job, steps = [], step = 0, answered = 0, seconds, wait, tick;
 
 const picked = name => document.querySelector(`input[name=${name}]:checked`).value;
@@ -325,6 +340,8 @@ function render() {
   $("langs").setAttribute("aria-label", t.chooseUi);
   $("person").setAttribute("aria-label", t.interviewer);
   $("resume").placeholder = t.resumePlaceholder;
+  $("fileBox").hidden = !file;
+  $("fileNote").textContent = file ? t[file.read ? "fileRead" : "fileAttached"](file.name) : "";
   $("loadingText").textContent = t[loadingKey];
   $("listenMsg").textContent = t[listenKey];
   $("next").textContent = step === steps.length - 1 ? t.viewReport : t.next;
@@ -406,10 +423,11 @@ document.querySelectorAll("input[name=lang]").forEach(el => el.onchange = () => 
 
 // 노션 임베드는 폼 제출을 막으므로 submit 대신 클릭으로 처리한다
 $("begin").onclick = () => {
-  const empty = !$("resume").value.trim();
-  $("resumeError").hidden = !empty;
-  $("resume").setAttribute("aria-invalid", empty);
-  if (empty) return $("resume").focus();
+  const attached = file && !file.read;
+  if (!$("resume").value.trim() && !attached) {
+    resumeError("resumeError");
+    return $("resume").focus();
+  }
 
   lang = picked("lang");
   job = picked("job");
@@ -419,11 +437,42 @@ $("begin").onclick = () => {
   step = answered = 0;
   load("preparing", ask);
 };
-$("resume").oninput = () => {
-  $("resumeError").hidden = true;
-  $("resume").removeAttribute("aria-invalid");
+function resumeError(key) {
+  $("resumeError").hidden = !key;
+  $("resume").setAttribute("aria-invalid", key === "resumeError");
+  if (key) $("resumeError").dataset.t = key;
+  render();
+}
+$("resume").oninput = () => resumeError(null);
+
+$("upload").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  $("file").value = ""; // 같은 파일을 다시 고를 수 있게 한다
+  if (!f) return;
+  const type = f.name.split(".").pop().toLowerCase();
+  if (!["txt", "pdf", "docx"].includes(type)) return resumeError("fileType");
+  if (f.size > 5 * 1024 * 1024) return resumeError("fileSize");
+  if (!f.size) return resumeError("fileEmpty");
+  if (type === "txt") {
+    const bytes = await f.arrayBuffer();
+    let text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { text = new TextDecoder("euc-kr").decode(bytes); } // 예전 메모장으로 저장한 한글 파일
+    if (!text.trim()) return resumeError("fileEmpty");
+    $("resume").value = text.trim();
+  }
+  file = { name: f.name, read: type === "txt", text: $("resume").value };
+  resumeError(null);
+};
+$("removeFile").onclick = () => {
+  if (file.read && $("resume").value === file.text) $("resume").value = ""; // 고쳐 쓴 글은 남긴다
+  file = null;
+  render();
+  $("upload").focus();
 };
 $("sample").onclick = () => {
+  file = null;
   $("resume").value = SAMPLE[ui][picked("job")];
   $("resume").oninput();
 };
@@ -449,6 +498,7 @@ $("leave").onclick = () => {
 };
 $("again").onclick = () => {
   $("start").reset();
+  file = null;
   langChosen = false;
   document.querySelector(`input[name=lang][value=${ui}]`).checked = true;
   $("micMsg").hidden = true;
