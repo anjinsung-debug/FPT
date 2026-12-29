@@ -49,3 +49,5 @@ cd FPT
 | [`docs/brd.md`](docs/brd.md) | 왜 만드는지, 목표와 범위 |
 | [`docs/requirements.md`](docs/requirements.md) | 요구사항 명세서: 항목별 완료 조건과 우선순위 |
 | [`docs/srs.md`](docs/srs.md) | 기능별 동작, 오류 처리, 확인 기준 |
+| [`docs/architecture.md`](docs/architecture.md) | 시스템 아키텍처 명세서와 다이어그램 (영어) |
+| [`docs/tech-stack.md`](docs/tech-stack.md) | 기술 스택: 정한 것과 후보, 라이선스 (영어) |
