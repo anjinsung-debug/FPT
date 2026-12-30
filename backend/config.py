@@ -2,7 +2,7 @@
 from pathlib import Path
 
 LANG = "ko"            # 면접 언어: ko, en, vi
-LLM = "qwen2.5:7b"     # 언어 모델. 예: "qwen3.5:4b" (먼저 ollama pull 필요)
+LLM = "qwen3.5:4b"     # 언어 모델. 예: "qwen2.5:7b" (먼저 ollama pull 필요)
 STT = {"ko": "small", "en": "small", "vi": "medium"}  # Whisper 크기
 TTS = {                # (프로그램, 음성)
     "ko": ("supertonic", "F1"),
