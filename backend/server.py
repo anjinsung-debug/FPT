@@ -27,7 +27,16 @@ import tts
 
 ROOT = Path(__file__).parent
 QUESTIONS = json.loads((ROOT / "questions.json").read_text(encoding="utf-8"))
-HOSTS = {f"localhost:{config.PORT}", f"127.0.0.1:{config.PORT}"}
+SERVER_PORT = int(os.environ.get("PORT", config.PORT))
+# 로컬에서는 실제 실행 포트를 사용하고 Render에서는 해당 서비스의 HTTPS 주소만 허용한다.
+render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
+if render_host:
+    ALLOWED_ORIGINS = {render_host: f"https://{render_host}"}
+else:
+    ALLOWED_ORIGINS = {
+        f"{host}:{SERVER_PORT}": f"http://{host}:{SERVER_PORT}"
+        for host in ("localhost", "127.0.0.1")
+    }
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 session = None           # 진행 중인 면접 하나
@@ -62,8 +71,10 @@ def current(sid):
 @app.middleware("http")
 async def guard(request: Request, call_next):
     """다른 사이트가 이 서버를 부르지 못하게 한다. 같은 주소의 GET에는 Origin이 없을 수 있다."""
+    host = request.headers.get("host", "").lower()
+    expected_origin = ALLOWED_ORIGINS.get(host)
     origin = request.headers.get("origin")
-    if request.headers.get("host") not in HOSTS or (origin and origin.removeprefix("http://") not in HOSTS):
+    if expected_origin is None or (origin is not None and origin != expected_origin):
         return JSONResponse({"detail": "forbidden"}, 403)
     if int(request.headers.get("content-length") or 0) > config.MAX_UPLOAD:
         return JSONResponse({"detail": "fileSize"}, 413)
@@ -271,6 +282,6 @@ app.mount("/", StaticFiles(directory=ROOT.parent / "frontend", html=True))
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     threading.Thread(target=forget_idle, daemon=True).start()
-    port = int(os.environ.get("PORT", config.PORT))
+    port = SERVER_PORT
     print(f"면접 서버 실행 중: {port}")
     uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")
