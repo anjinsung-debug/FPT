@@ -70,12 +70,12 @@ def main():
         print(" ", timed("꼬리 질문 판단", tasks.make_follow_up, lang, q["question"], answer) or "(없음)")
 
         print("\n[채점]")
-        report = timed("채점", tasks.score_answer, lang, job, q["question"], answer)
+        report = timed("채점", tasks.score_answer, lang, job, [(q["question"], answer)])
         if not report:
             print("  채점하지 못했습니다.")
             continue
-        for name in tasks.SCORES:
-            print(f"  {name}: {report[name]['score']}점, {report[name]['evidence'] or '(답변에 없는 근거라 뺌)'}")
+        for name in tasks.CHECKS:
+            print(f"  {name}: {report[name]['score']}점 {report[name]['checks']}, {report[name]['evidence'] or '(답변에 없는 근거라 뺌)'}")
         print("  잘한 점:", report["strength"])
         print("  고칠 점:", report["improvement"], f"[{report['weak_part']}]")
         print("  더 나은 예시:", report["example"])

@@ -136,6 +136,7 @@
   .panel { display: grid; gap: 24px; }
   .qtext { font-size: 20px; font-weight: 700; }
   .part h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .part p + .answer { margin-top: 8px; }
   .part.boxed { padding: 16px 18px; border: 1.5px dashed var(--line); border-radius: 8px; }
   .fb { display: grid; gap: 12px; }
   .fb div { padding: 14px 16px; border-left: 4px solid var(--main); border-radius: 8px; background: #f5f8f7; }
@@ -399,17 +400,16 @@ const TEXT = {
     check: "답변 확인", question: "질문", myAnswer: "내 답변",
     answerHint: "음성을 글로 바꾼 결과입니다. 잘못 바뀌었으면 다시 답변하세요.", answerHintTyped: "직접 입력한 답변입니다. 고치려면 다시 답변하세요.",
     retry: "다시 답변", next: "다음 질문", viewReport: "리포트 보기",
-    report: "면접 결과", answersDone: n => `확인한 답변 ${n}개`, overall: "총평",
+    report: "면접 결과", answersDone: n => `답변한 질문 ${n}개`, overall: "총평",
     practice: "AI가 매긴 연습용 참고 점수입니다. 실제 합격 여부를 뜻하지 않습니다.",
     scores: "항목별 점수", relevance: "질문 적합성", specificity: "구체성", logic: "논리", jobFit: "직무 연관성",
     relevanceDesc: "질문에 맞게 답했는가", specificityDesc: "상황, 행동, 결과가 드러나는가", logicDesc: "흐름이 자연스럽고 근거가 있는가", jobFitDesc: "희망 직무와 연결되는가",
     relevanceTip: "질문이 묻는 것부터 먼저 답하면 더 좋습니다.", specificityTip: "본인이 한 행동과 결과를 숫자로 말하면 더 설득력이 있습니다.", logicTip: "상황, 한 일, 결과 순서로 말하면 더 이해하기 쉽습니다.", jobFitTip: "경험을 희망 직무와 이어서 말하면 더 설득력이 있습니다.",
     feedback: "답변별 피드백", reviseFirst: "먼저 고칠 답변", reviseNote: "점수가 가장 낮은 답변입니다. 이 답변부터 고쳐 보세요.", pickAnswer: "질문 고르기", markHint: "밑줄을 긋고 색을 칠한 부분은 아래 '고칠 점'이 가리키는 곳입니다.",
-    followNote: n => `질문 ${n}의 답변에서 빠진 부분을 다시 물은 질문입니다.`,
     good: "잘한 점", fix: "고칠 점", better: "더 나은 답변 예시", betterHint: "AI가 쓴 예시라 답변에 없던 내용이 섞일 수 있습니다. 사실인지 확인하고, 괄호 안은 직접 채우세요.",
     again: "새 면접 시작", notSaved: "결과는 저장되지 않습니다. 새 면접을 시작하거나 화면을 닫으면 사라집니다.",
     footer: "AI와 음성은 이 컴퓨터 안에서만 작동합니다. 자기소개서와 답변은 면접이 끝나면 지우고, 녹음은 글로 바꾼 뒤 바로 지웁니다.",
-    transcribing: "답변을 글로 바꾸고 있습니다", thinking: "다음 질문을 준비하고 있습니다", scoredOf: (n, all) => `답변 ${all}개 중 ${n}개를 분석했습니다. 답변마다 1분 가까이 걸릴 수 있습니다.`,
+    transcribing: "답변을 글로 바꾸고 있습니다", thinking: "다음 질문을 준비하고 있습니다", scoredOf: (n, all) => `질문 ${all}개 중 ${n}개의 답변을 분석했습니다. 질문마다 1분 넘게 걸릴 수 있습니다.`,
     voiceLoading: "질문 음성을 준비하고 있습니다", audioFailed: "질문을 읽어 주지 못했습니다. 글을 보고 답변해 주세요.", tryAgain: "다시 시도",
     summaryBest: name => `${name} 점수가 가장 높습니다.`, noReview: "이 답변은 분석하지 못했습니다.",
     letterLong: "자기소개서가 너무 깁니다. 5,000자 이하로 줄여 주세요.", answerLong: "답변이 너무 깁니다. 5,000자 이하로 다시 답변해 주세요.", fileBad: "파일을 읽지 못했습니다. 다른 파일을 올리거나 직접 붙여넣으세요.",
@@ -418,7 +418,7 @@ const TEXT = {
     llmDown: "AI 모델을 쓸 수 없습니다. Ollama가 켜져 있는지 확인하고 다시 시도하세요.", serverDown: "서버에 연결할 수 없습니다. 서버를 켜고 http://localhost:8000 에서 여세요.", serverError: "문제가 생겼습니다. 다시 시도하세요.",
     reportFailed: "답변을 분석하지 못했습니다. 답변은 남아 있으니 다시 시도하세요.",
     quitTitle: "면접을 끝낼까요?", quitSome: "지금까지 확인한 답변으로 리포트를 만듭니다.", quitNone: "확인한 답변이 없어 리포트 없이 처음 화면으로 돌아갑니다.", stay: "계속하기",
-    qShort: n => `질문 ${n}`, qOf: (n, all) => `질문 ${n} / ${all}`, qFollow: n => `질문 ${n}의 꼬리 질문`
+    qShort: n => `질문 ${n}`, qOf: (n, all) => `질문 ${n} / ${all}`
   },
   en: {
     title: "AI Interview Simulator", chooseUi: "Display language", quit: "End interview",
@@ -445,17 +445,16 @@ const TEXT = {
     check: "Check your answer", question: "Question", myAnswer: "Your answer",
     answerHint: "This is your speech turned into text. If it is wrong, answer again.", answerHintTyped: "This is the answer you typed. To change it, answer again.",
     retry: "Answer again", next: "Next question", viewReport: "View report",
-    report: "Interview results", answersDone: n => n === 1 ? "1 answer checked" : `${n} answers checked`, overall: "Overall",
+    report: "Interview results", answersDone: n => n === 1 ? "1 question answered" : `${n} questions answered`, overall: "Overall",
     practice: "These are practice scores given by AI. They do not show whether you would be hired.",
     scores: "Scores", relevance: "Relevance", specificity: "Specificity", logic: "Logic", jobFit: "Job fit",
     relevanceDesc: "Did you answer what was asked?", specificityDesc: "Are the situation, your action, and the result clear?", logicDesc: "Does the answer flow naturally and give reasons?", jobFitDesc: "Does it connect to your target job?",
     relevanceTip: "Start with a direct answer to what was asked.", specificityTip: "Using numbers to explain what you did and what changed would make your answers more convincing.", logicTip: "Describe the situation, then what you did, then the result, so your answers are easier to follow.", jobFitTip: "Connect each experience to your target job to make your answers more convincing.",
     feedback: "Feedback on each answer", reviseFirst: "Revise first", reviseNote: "This answer scored lowest. Start your revision here.", pickAnswer: "Choose a question", markHint: "The underlined, highlighted part is what “What to improve” below refers to.",
-    followNote: n => `Asked to fill in what was missing from your answer to question ${n}.`,
     good: "What went well", fix: "What to improve", better: "A stronger answer", betterHint: "AI wrote this example, so it may include things you did not say. Check that it is true and fill in the parentheses yourself.",
     again: "Start a new interview", notSaved: "Results are not saved. They disappear when you start a new interview or close this page.",
     footer: "AI and speech run only on this computer. Your cover letter and answers are deleted when the interview ends, and recordings are deleted as soon as they become text.",
-    transcribing: "Turning your answer into text", thinking: "Preparing the next question", scoredOf: (n, all) => `Reviewed ${n} of ${all} answers. Each one can take close to a minute.`,
+    transcribing: "Turning your answer into text", thinking: "Preparing the next question", scoredOf: (n, all) => `Reviewed your answers to ${n} of ${all} questions. Each one can take over a minute.`,
     voiceLoading: "Preparing the question audio", audioFailed: "The question could not be read aloud. Read it on screen and answer.", tryAgain: "Try again",
     summaryBest: name => `Your highest score is for ${name.toLowerCase()}.`, noReview: "This answer could not be reviewed.",
     letterLong: "Your cover letter is too long. Shorten it to 5,000 characters or fewer.", answerLong: "Your answer is too long. Answer again in 5,000 characters or fewer.", fileBad: "This file could not be read. Upload another file or paste your cover letter.",
@@ -464,7 +463,7 @@ const TEXT = {
     llmDown: "The AI model is not available. Check that Ollama is running, then try again.", serverDown: "Cannot reach the server. Start it and open http://localhost:8000.", serverError: "Something went wrong. Try again.",
     reportFailed: "Your answers could not be reviewed. They are still here, so try again.",
     quitTitle: "End the interview?", quitSome: "Your report will use the answers you have finished so far.", quitNone: "You have not finished an answer yet, so you will go back to the start without a report.", stay: "Keep going",
-    qShort: n => `Question ${n}`, qOf: (n, all) => `Question ${n} of ${all}`, qFollow: n => `Follow-up to question ${n}`
+    qShort: n => `Question ${n}`, qOf: (n, all) => `Question ${n} of ${all}`
   },
   vi: {
     title: "AI Interview Simulator", chooseUi: "Ngôn ngữ hiển thị", quit: "Kết thúc phỏng vấn",
@@ -491,17 +490,16 @@ const TEXT = {
     check: "Kiểm tra câu trả lời", question: "Câu hỏi", myAnswer: "Câu trả lời của bạn",
     answerHint: "Đây là lời nói của bạn được chuyển thành văn bản. Nếu chưa đúng, hãy trả lời lại.", answerHintTyped: "Đây là câu trả lời bạn đã gõ. Nếu muốn sửa, hãy trả lời lại.",
     retry: "Trả lời lại", next: "Câu hỏi tiếp theo", viewReport: "Xem báo cáo",
-    report: "Kết quả phỏng vấn", answersDone: n => `Đã kiểm tra ${n} câu trả lời`, overall: "Nhận xét chung",
+    report: "Kết quả phỏng vấn", answersDone: n => `Đã trả lời ${n} câu hỏi`, overall: "Nhận xét chung",
     practice: "Đây là điểm tham khảo do AI chấm để luyện tập, không cho biết bạn có trúng tuyển hay không.",
     scores: "Điểm theo tiêu chí", relevance: "Đúng trọng tâm", specificity: "Tính cụ thể", logic: "Tính logic", jobFit: "Phù hợp vị trí",
     relevanceDesc: "Câu trả lời có đúng với điều được hỏi không?", specificityDesc: "Có rõ tình huống, việc bạn đã làm và kết quả không?", logicDesc: "Mạch trả lời có tự nhiên và có căn cứ không?", jobFitDesc: "Có liên quan đến vị trí mong muốn không?",
     relevanceTip: "Hãy trả lời thẳng vào điều được hỏi trước.", specificityTip: "Câu trả lời sẽ thuyết phục hơn nếu bạn dùng số liệu để nói về việc mình đã làm và kết quả đạt được.", logicTip: "Hãy nói theo thứ tự tình huống, việc bạn đã làm, rồi kết quả để câu trả lời dễ hiểu hơn.", jobFitTip: "Hãy liên hệ kinh nghiệm với vị trí mong muốn để câu trả lời thuyết phục hơn.",
     feedback: "Nhận xét từng câu trả lời", reviseFirst: "Nên sửa trước", reviseNote: "Câu trả lời này có điểm thấp nhất. Hãy bắt đầu sửa từ đây.", pickAnswer: "Chọn câu hỏi", markHint: "Phần được gạch chân và tô màu là phần mà mục “Cần cải thiện” bên dưới nhắc đến.",
-    followNote: n => `Câu hỏi này hỏi thêm phần còn thiếu trong câu trả lời cho câu ${n}.`,
     good: "Điểm tốt", fix: "Cần cải thiện", better: "Ví dụ câu trả lời tốt hơn", betterHint: "Đây là ví dụ do AI viết nên có thể có nội dung bạn chưa nói. Hãy kiểm tra xem có đúng không và tự điền phần trong ngoặc.",
     again: "Bắt đầu phỏng vấn mới", notSaved: "Kết quả không được lưu và sẽ mất khi bạn bắt đầu phỏng vấn mới hoặc đóng trang này.",
     footer: "AI và giọng nói chỉ chạy trên máy tính này. Thư xin việc và câu trả lời bị xóa khi phỏng vấn kết thúc, bản ghi âm bị xóa ngay sau khi chuyển thành văn bản.",
-    transcribing: "Đang chuyển câu trả lời thành văn bản", thinking: "Đang chuẩn bị câu hỏi tiếp theo", scoredOf: (n, all) => `Đã phân tích ${n} / ${all} câu trả lời. Mỗi câu có thể mất gần một phút.`,
+    transcribing: "Đang chuyển câu trả lời thành văn bản", thinking: "Đang chuẩn bị câu hỏi tiếp theo", scoredOf: (n, all) => `Đã phân tích câu trả lời cho ${n} / ${all} câu hỏi. Mỗi câu có thể mất hơn một phút.`,
     voiceLoading: "Đang chuẩn bị giọng đọc câu hỏi", audioFailed: "Không thể đọc câu hỏi thành tiếng. Hãy đọc trên màn hình và trả lời.", tryAgain: "Thử lại",
     summaryBest: name => `Điểm cao nhất của bạn là ${name.toLowerCase()}.`, noReview: "Không thể phân tích câu trả lời này.",
     letterLong: "Thư xin việc quá dài. Hãy rút ngắn còn tối đa 5.000 ký tự.", answerLong: "Câu trả lời quá dài. Hãy trả lời lại trong tối đa 5.000 ký tự.", fileBad: "Không thể đọc tệp này. Hãy tải tệp khác hoặc dán trực tiếp.",
@@ -510,7 +508,7 @@ const TEXT = {
     llmDown: "Không thể dùng mô hình AI. Hãy kiểm tra Ollama đang chạy rồi thử lại.", serverDown: "Không thể kết nối máy chủ. Hãy bật máy chủ và mở http://localhost:8000.", serverError: "Đã xảy ra lỗi. Hãy thử lại.",
     reportFailed: "Không thể phân tích câu trả lời. Câu trả lời vẫn còn, hãy thử lại.",
     quitTitle: "Kết thúc phỏng vấn?", quitSome: "Báo cáo sẽ dựa trên những câu bạn đã trả lời xong.", quitNone: "Bạn chưa trả lời xong câu nào nên sẽ quay lại màn hình đầu mà không có báo cáo.", stay: "Tiếp tục",
-    qShort: n => `Câu hỏi ${n}`, qOf: (n, all) => `Câu hỏi ${n} / ${all}`, qFollow: n => `Câu hỏi phụ của câu ${n}`
+    qShort: n => `Câu hỏi ${n}`, qOf: (n, all) => `Câu hỏi ${n} / ${all}`
   }
 };
 const SAMPLE = {
@@ -549,7 +547,6 @@ const mic = { state: "idle" }; // idle(확인 전), asking, ok, blocked
 const now = () => steps[steps.length - 1];
 const answered = () => steps.filter(s => s.done).length;
 const picked = name => document.querySelector(`input[name=${name}]:checked`).value;
-const shortLabel = s => s.follow ? TEXT[ui].qFollow(s.n) : TEXT[ui].qShort(s.n);
 const mean = list => list.reduce((sum, n) => sum + n, 0) / list.length;
 const clock = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 // 면접 언어로 된 글을 넣는다
@@ -812,12 +809,11 @@ function review(text, typed) {
 }
 
 // 고칠 점이 가리키는 부분이 답변에 그대로 있으면 강조한다
-function answerNode(s) {
+function answerNode(answer, quote) {
   const node = said(el("p", "answer"), "");
-  const quote = s.review?.weak_part.trim();
-  const at = quote ? s.answer.indexOf(quote) : -1;
-  if (at < 0) node.textContent = s.answer;
-  else node.append(s.answer.slice(0, at), el("mark", "", quote), s.answer.slice(at + quote.length));
+  const at = quote ? answer.indexOf(quote) : -1;
+  if (at < 0) node.textContent = answer;
+  else node.append(answer.slice(0, at), el("mark", "", quote), answer.slice(at + quote.length));
   return node;
 }
 
@@ -833,12 +829,13 @@ function detail(s) {
   const head = el("div");
   head.append(said(el("p", "qtext"), s.text));
   if (s === weakest) head.append(keyed(el("p", "hint"), "reviseNote"));
-  if (s.follow) head.append(live(el("p", "hint"), t => t.followNote(s.n)));
 
-  const text = answerNode(s);
-  const script = part("myAnswer", "", text);
-  if (text.querySelector("mark")) script.append(keyed(el("p", "hint"), "markHint"));
-  if (!s.review) return [head, script, keyed(el("p", "hint"), "noReview")];
+  const quote = s.review?.weak_part.trim();
+  const script = [part("myAnswer", "", answerNode(s.answer, quote))];
+  // 꼬리 질문은 원래 질문과 함께 채점하므로 한 화면에 보여준다
+  if (s.follow_up) script.push(part("followTag", "", said(el("p"), s.follow_up.text), answerNode(s.follow_up.answer, quote)));
+  if (script.some(box => box.querySelector("mark"))) script.push(keyed(el("p", "hint"), "markHint"));
+  if (!s.review) return [head, ...script, keyed(el("p", "hint"), "noReview")];
 
   const list = el("dl", "fb");
   const item = (cls, key, body) => {
@@ -851,7 +848,7 @@ function detail(s) {
   const example = s.review.example;
   const better = part("better", "boxed", said(el("p"), example));
   better.append(keyed(el("p", "hint"), "betterHint"));
-  return [head, script, list, better];
+  return [head, ...script, list, better];
 }
 
 // 리포트에서 질문 하나를 골라 내용을 보여준다
@@ -917,7 +914,7 @@ function showReport(done) {
     b.id = `tab${i}`;
     b.setAttribute("role", "tab");
     b.setAttribute("aria-controls", "panel");
-    b.append(live(el("b"), () => shortLabel(s)));
+    b.append(live(el("b"), t => t.qShort(s.n)));
     if (s === weakest) b.append(keyed(el("em", "tag"), "reviseFirst"));
     b.append(said(el("span"), s.text));
     b.onclick = () => pick(i);

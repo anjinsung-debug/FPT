@@ -178,18 +178,28 @@ def confirm(sid: str, data: Answer):
 
 # ── 리포트 ──
 def confirmed(s):
-    return [step for step in s["steps"] if "answer" in step]
+    """확인한 답변을 질문별로 묶는다. 꼬리 질문은 원래 질문과 함께 채점한다."""
+    groups = []
+    for step in s["steps"]:
+        if "answer" in step:
+            if step["follow"]:
+                groups[-1].append(step)
+            else:
+                groups.append([step])
+    return groups
 
 
 def score(s):
-    for step in confirmed(s):
+    for group in confirmed(s):
+        step = group[0]
         with work:
             if session is not s:
                 return
             if not step.get("review"):
-                step["review"] = tasks.score_answer(s["lang"], s["job"], step["text"], step["answer"])
+                step["review"] = tasks.score_answer(
+                    s["lang"], s["job"], [(one["text"], one["answer"]) for one in group], step["experience"])
         s["scored"] += 1
-    s["state"] = "done" if any(step["review"] for step in confirmed(s)) else "failed"
+    s["state"] = "done" if any(group[0]["review"] for group in confirmed(s)) else "failed"
 
 
 @app.post("/api/sessions/{sid}/report", status_code=202)
@@ -211,7 +221,9 @@ def report(sid: str):
     done = confirmed(s)
     result = {"state": s["state"], "scored": s["scored"], "total": len(done)}
     if s["state"] == "done":
-        result["answers"] = [{key: step[key] for key in ("n", "text", "follow", "answer", "review")} for step in done]
+        result["answers"] = [{**{key: step[key] for key in ("n", "text", "answer", "review")},
+                              "follow_up": {key: more[0][key] for key in ("text", "answer")} if more else None}
+                             for step, *more in done]
     return result
 
 

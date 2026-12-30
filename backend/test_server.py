@@ -12,7 +12,7 @@ import tasks
 from server import Answer, Start
 
 LETTER = "앱을 만들었습니다. 서버 오류를 고쳤습니다."
-calls = {"questions": 0}
+calls, prompts = {"questions": 0}, []
 quotes = ["앱을 만들었습니다.", "서버 오류를\n고쳤습니다"]
 follow, broken = "수치를 말해주세요.", False
 
@@ -26,8 +26,10 @@ def fake_ask(prompt, schema, retry=False):
         return {"questions": [{"quote": q, "question": f"맞춤 {i}"} for i, q in enumerate(quotes)]}
     if "follow_up" in keys:
         return dict(situation=True, action=True, result=not follow, follow_up=follow or "무시")
-    return {**{n: {"score": 3, "evidence": "지어낸 말"} for n in tasks.SCORES},
-            "strength": "a", "weak_part": "답변", "improvement": "b", "example": "c"}
+    if "topic" in keys:
+        prompts.append(prompt)
+        return {key: 1 for key in keys}
+    return {"evidence": {name: "지어낸 말" for name in tasks.CHECKS}, "strength": "a", "phrase_to_fix": "답변", "improvement": "b", "example": "c"}
 
 
 llm.ask = fake_ask
@@ -72,9 +74,20 @@ assert server.session["steps"][1]["answer"] == "답변입니다"
 
 # 답변에 없는 인용은 지우고 점수는 남긴다
 r = wait_report()
-assert r["state"] == "done" and len(r["answers"]) == 8
-assert r["answers"][0]["review"]["logic"] == {"score": 3, "evidence": ""}
+assert r["state"] == "done" and r["total"] == 5
+assert r["answers"][0]["review"]["logic"] == {"score": 3, "checks": [1, 1], "evidence": ""}
 assert r["answers"][0]["review"]["weak_part"] == "답변"
+# 꼬리 질문은 원래 질문과 함께 채점하고, 자기소개와 지원 이유는 성과 대신 근거를 본다
+assert [bool(a["follow_up"]) for a in r["answers"]] == [False, True, True, True, False]
+assert ["follow_up_answer" in p for p in prompts] == [False, True, True, True, False]
+assert [tasks.BASIS in p for p in prompts] == [True, False, False, False, True]
+# 인용은 띄어쓰기가 달라도 찾아서 원문 그대로 돌려준다
+assert tasks.find_quote("“2 시간으로  늘렸습니다.”", "세션을 2시간으로\n늘렸습니다.") == "2시간으로\n늘렸습니다"
+assert tasks.find_quote("", "글") == tasks.find_quote(" . ", "글.") == tasks.find_quote("없는 말", "글") == ""
+# 점수는 1 + 두 확인의 합이고, 질문과 다른 이야기면 1점과 최대 3점
+levels = dict(relevance=[2, 1], specificity=[2, 2], logic=[0, 0], job_fit=[2, 0])
+assert tasks.to_scores(levels) == dict(relevance=4, specificity=5, logic=1, job_fit=3)
+assert tasks.to_scores({**levels, "relevance": [0, 2]}) == dict(relevance=1, specificity=3, logic=1, job_fit=3)
 assert code(reply, 7) == "question"  # 리포트를 시작한 뒤에는 답변을 받지 않는다
 
 # 진행 중이면 묻고, 바꾸겠다고 하면 새로 시작한다. 예전 면접은 쓸 수 없다
