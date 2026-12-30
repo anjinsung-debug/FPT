@@ -12,7 +12,7 @@
 
 1. 이 페이지에서 **Code → Download ZIP**을 누릅니다.
 2. 압축을 풉니다.
-3. `prototype.html`을 더블클릭합니다.
+3. `frontend/prototype.html`을 더블클릭합니다.
 
 ### 방법 2. Git으로 받기
 
@@ -21,13 +21,13 @@ git clone https://github.com/anjinsung-debug/FPT.git
 cd FPT
 ```
 
-그다음 `prototype.html`을 브라우저로 엽니다.
+그다음 `frontend/prototype.html`을 브라우저로 엽니다.
 
 | 운영체제 | 명령어 |
 |---|---|
-| Windows | `start prototype.html` |
-| macOS | `open prototype.html` |
-| Linux | `xdg-open prototype.html` |
+| Windows | `start frontend\prototype.html` |
+| macOS | `open frontend/prototype.html` |
+| Linux | `xdg-open frontend/prototype.html` |
 
 ## 사용 방법
 
@@ -45,7 +45,8 @@ cd FPT
 
 | 파일 | 내용 |
 |---|---|
-| `prototype.html` | 화면, 스타일, 동작, 세 언어의 문구가 모두 들어 있는 프로토타입 |
+| `frontend/prototype.html` | 화면, 스타일, 동작, 세 언어의 문구가 모두 들어 있는 프로토타입 |
+| `backend/` | 모델을 연결해 터미널에서 면접을 진행하는 코드. 모델은 `backend/config.py`에서 바꿉니다 (화면과는 아직 연결되지 않음) |
 | [`docs/brd.md`](docs/brd.md) | 왜 만드는지, 목표와 범위 |
 | [`docs/requirements.md`](docs/requirements.md) | 요구사항 명세서: 항목별 완료 조건과 우선순위 |
 | [`docs/srs.md`](docs/srs.md) | 기능별 동작, 오류 처리, 확인 기준 |
