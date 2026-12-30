@@ -5,6 +5,7 @@
 import io
 import json
 import os
+import random
 import sys
 import threading
 import time
@@ -107,10 +108,11 @@ def start(data: Start):
     if session is not s:
         fail(404, "sessionGone")
     text = QUESTIONS[data.lang]
-    made = (made + text["fallback"])[:2]  # 맞춤 질문이 모자라면 준비한 질문으로 채운다
+    common, *spare = random.sample(text["experience"], len(text["experience"]))  # 공통 경험 질문은 매번 하나를 고른다
+    made = (made + spare)[:2]  # 맞춤 질문이 모자라면 남은 공통 질문으로 채운다
     # 꼬리 질문은 경험을 묻는 질문에만 한다. 자기소개와 지원 이유에는 상황, 행동, 결과가 맞지 않는다
     s["todo"] = [{"n": n, "text": q, "follow": False, "experience": experience} for n, (q, experience) in enumerate(
-        [(text["first"], False), (made[0], True), (made[1], True), (text["experience"], True), (text["motivation"], False)], 1)]
+        [(text["first"], False), (made[0], True), (made[1], True), (common, True), (text["motivation"], False)], 1)]
     return next_question(s)
 
 

@@ -24,6 +24,9 @@ CHECKS = {
         "job_skill": "0 = no skill the job needs; 1 = the skill is only claimed; 2 = the skill is shown through an action"}}
 # 자기소개와 지원 이유에는 성과 대신 근거나 예를 본다
 BASIS = "0 = only claims; 1 = a vague basis; 2 = a specific example or fact supports it"
+JOB_TOPICS = {"dev": "project experience, problem solving and why a technology was chosen",
+              "marketing": "planning an activity, understanding the target audience and how results were measured",
+              "sales": "persuading people, resolving conflicts, finding out what a customer needs and reaching goals"}
 JOB_SIGNS = {"dev": "explains the part they built and the technical decisions they made",
              "marketing": "connects the target audience, the goal and the result",
              "sales": "found out what the other person needed and acted on it"}
@@ -39,16 +42,22 @@ LEVEL = {"type": "integer", "minimum": 0, "maximum": 2}
 
 
 def make_questions(lang, job, letter):
-    """자기소개서에 맞춘 질문을 만든다. 근거가 원문에 있는 것만 돌려주므로 2개보다 적을 수 있다."""
-    schema = obj(questions={"type": "array", "minItems": 2, "maxItems": 2,
-                            "items": obj(quote=TEXT, question=TEXT)})
+    """자기소개서에 맞춘 질문을 만든다 (노션 '면접 질문 선택 기준'). 2개보다 적을 수 있다.
+    AI가 근거 문장을 옮겨 쓰면 틀리게 쓰므로, 문장에 번호를 붙여 고르게 한다."""
+    lines = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", letter) if s.strip()]
+    schema = obj(questions={"type": "array", "minItems": 2, "maxItems": 2, "items": obj(
+        sentence={"type": "integer", "minimum": 1, "maximum": len(lines)}, question=TEXT)})
     prompt = (
-        f"You are a job interviewer for a {JOBS[job]} position. Write exactly 2 interview questions "
-        f"in {LANG_NAME[lang]} about the experiences in the cover letter. Be polite and natural. "
-        "Each question is one short sentence that asks one thing. For each, copy the sentence it is based on "
-        "from the cover letter into quote, word for word. Do not invent facts. " + DATA_ONLY +
-        f"<cover_letter>\n{letter}\n</cover_letter>")
-    good = []
+        f"You interview a student for a {JOBS[job]} position. The sentences of the cover letter are numbered. "
+        "Prepare exactly 2 interview questions about two different experiences in it.\n"
+        "sentence: the number of a sentence that says what the student actually did, not a claim about personality. "
+        "Prefer what is closest to the job, then what the student did personally.\n"
+        f"question: one short, polite and natural question in {LANG_NAME[lang]}. Name the experience from that sentence, "
+        "then ask only one thing the letter does not say about it: a reason, a decision or a way of working. "
+        f"For this job, interviewers care about {JOB_TOPICS[job]}. "
+        "Never state or assume anything that is not in the letter, such as a difficulty or a feeling.\n" + DATA_ONLY +
+        "<cover_letter>\n" + "\n".join(f"{n}. {s}" for n, s in enumerate(lines, 1)) + "\n</cover_letter>")
+    best = []
     for retry in (False, True):
         try:
             found = llm.ask(prompt, schema, retry)["questions"]
@@ -56,10 +65,15 @@ def make_questions(lang, job, letter):
             raise
         except llm.LLMError:
             continue
-        good = [q for q in found if q["question"].strip() and find_quote(q["quote"], letter)]
-        if len(good) == 2:
+        # 없는 번호는 버리고, 같은 질문은 하나만 남긴다
+        good = {q["question"].strip(): lines[q["sentence"] - 1] for q in found if 1 <= q["sentence"] <= len(lines)}
+        good.pop("", None)
+        if len(good) > len(best):
+            best = [{"question": question, "quote": quote} for question, quote in good.items()]
+        # 두 질문은 서로 다른 문장을 물어야 한다. 다시 만들어도 같으면 경험이 하나뿐인 것으로 보고 그대로 쓴다
+        if len(set(good.values())) == min(2, len(lines)) and len(good) == 2:
             break
-    return good
+    return best
 
 
 def make_follow_up(lang, question, answer):
@@ -69,6 +83,7 @@ def make_follow_up(lang, question, answer):
         "Check whether the interview answer states a situation, an action the speaker took, "
         "and a concrete result (a number or a verifiable fact). If something is missing, write one short "
         f"follow-up question in {LANG_NAME[lang]} that asks for it, without hints or judgment. "
+        "Do not ask about anything the answer already says. "
         "If nothing is missing, leave follow_up empty. " + DATA_ONLY +
         f"<question>\n{question}\n</question>\n<answer>\n{answer}\n</answer>", schema)
     complete = check["situation"] and check["action"] and check["result"]
