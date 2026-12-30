@@ -2,3 +2,6 @@ faster-whisper==1.2.1
 av==18.1.1  # 19 버전은 faster-whisper 1.2.1에서 오류가 난다
 supertonic==1.3.1
 piper-tts==1.9.3
+fastapi==0.170.4
+uvicorn==0.58.0
+pypdf==7.4.2

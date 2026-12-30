@@ -1,0 +1,20 @@
+{
+  "ko": {
+    "first": "자기소개를 해주세요.",
+    "experience": "팀원과 의견이 달랐을 때 어떻게 해결했나요?",
+    "motivation": "이 직무에 지원한 이유는 무엇인가요?",
+    "fallback": ["지금까지 한 일 중 가장 보람 있었던 경험은 무엇인가요?", "어려운 문제를 만났을 때 어떻게 해결했나요?"]
+  },
+  "en": {
+    "first": "Please introduce yourself.",
+    "experience": "How did you handle a disagreement with a teammate?",
+    "motivation": "Why are you applying for this role?",
+    "fallback": ["What is the most rewarding experience you have had so far?", "How did you solve a difficult problem you faced?"]
+  },
+  "vi": {
+    "first": "Bạn hãy giới thiệu về bản thân.",
+    "experience": "Bạn đã giải quyết thế nào khi bất đồng ý kiến với thành viên trong nhóm?",
+    "motivation": "Vì sao bạn ứng tuyển vào vị trí này?",
+    "fallback": ["Trải nghiệm nào khiến bạn cảm thấy có ý nghĩa nhất cho đến nay?", "Bạn đã giải quyết một vấn đề khó như thế nào?"]
+  }
+}

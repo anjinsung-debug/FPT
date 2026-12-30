@@ -1,8 +1,6 @@
 """설정. 모델을 바꿀 때는 이 파일만 고친다."""
 from pathlib import Path
 
-LANG = "ko"  # 면접 언어: ko, en, vi
-
 # ── 언어 모델: 맞춤 질문, 꼬리 질문, 채점 ──
 # 사용 중: qwen3.5:4b (3.3GB, Apache 2.0), Ollama로 실행
 # 선정 이유 (2026-12-30, i7-1165G7·메모리 16GB 노트북에서 언어마다 예시 답변 1개로 비교)
@@ -41,9 +39,17 @@ TTS = {
     "vi": ("piper", "vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium.onnx"),
 }
 
-N_QUESTIONS = 1  # 진행할 질문 수 (1~2)
-
 OLLAMA = "http://127.0.0.1:11434/api/chat"
-NUM_CTX = 8192         # 언어 모델이 한 번에 읽는 길이(토큰)
+NUM_CTX = 8192     # 언어 모델이 한 번에 읽는 길이(토큰)
+
+# ── 서버 (server.py) ──
+PORT = 8000
+MAX_LETTER = 5000  # 자기소개서 최대 글자 수 (임시값)
+MAX_ANSWER = 5000  # 답변 최대 글자 수 (임시값)
+MAX_UPLOAD = 25 * 1024 * 1024  # 요청 하나의 최대 크기. 녹음이 가장 크다
+IDLE_MINUTES = 60  # 이 시간 동안 요청이 없으면 면접 내용을 지운다 (임시값)
+
+# ── 터미널에서 모델을 비교할 때 (main.py) ──
+LANG = "ko"        # 면접 언어: ko, en, vi
+N_QUESTIONS = 1    # 진행할 질문 수 (1~2)
 OUT = Path(__file__).parent.parent / "output"  # 음성 파일을 저장하는 곳
-LANG_NAME = {"ko": "Korean", "en": "English", "vi": "Vietnamese"}

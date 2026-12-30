@@ -1,4 +1,5 @@
 """글을 음성으로 (Supertonic, Piper)."""
+import io
 import wave
 from functools import lru_cache
 
@@ -17,13 +18,16 @@ def load(engine, voice):
     return PiperVoice.load(hf_hub_download(repo, voice), settings)
 
 
-def speak(text, path):
-    """글을 음성 파일(wav)로 만든다."""
-    engine, voice = config.TTS[config.LANG]
+def speak(text, lang):
+    """글을 읽은 wav 음성을 bytes로 돌려준다."""
+    engine, voice = config.TTS[lang]
     tts = load(engine, voice)
+    out = io.BytesIO()
     if engine == "supertonic":
-        audio, _ = tts.synthesize(text, tts.get_voice_style(voice), lang=config.LANG)
-        tts.save_audio(audio, str(path))
+        import soundfile
+        audio, _ = tts.synthesize(text, tts.get_voice_style(voice), lang=lang)
+        soundfile.write(out, audio.squeeze(), tts.sample_rate, format="WAV")
     else:
-        with wave.open(str(path), "wb") as f:
+        with wave.open(out, "wb") as f:
             tts.synthesize_wav(text, f)
+    return out.getvalue()
