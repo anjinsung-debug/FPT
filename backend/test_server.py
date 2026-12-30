@@ -13,7 +13,7 @@ from server import Answer, Start
 
 LETTER = "앱을 만들었습니다. 서버 오류를 고쳤습니다."
 calls, prompts = {"questions": 0}, []
-quotes = ["앱을 만들었습니다.", "서버 오류를\n고쳤습니다"]
+picked = [1, 2]  # AI가 고른 자기소개서 문장 번호
 follow, broken = "수치를 말해주세요.", False
 
 
@@ -23,7 +23,7 @@ def fake_ask(prompt, schema, retry=False):
         raise llm.LLMDown("꺼짐")
     if "questions" in keys:
         calls["questions"] += 1
-        return {"questions": [{"quote": q, "question": f"맞춤 {i}"} for i, q in enumerate(quotes)]}
+        return {"questions": [{"sentence": n, "question": f"맞춤 {i}"} for i, n in enumerate(picked)]}
     if "follow_up" in keys:
         return dict(situation=True, action=True, result=not follow, follow_up=follow or "무시")
     if "topic" in keys:
@@ -110,11 +110,18 @@ assert wait_report("session-3")["state"] == "failed"
 broken = False
 assert wait_report("session-3")["state"] == "done"
 
-# 근거가 원문에 없으면 한 번 더 시도하고 준비한 질문으로 채운다
-quotes, calls["questions"] = ["앱을 만들었습니다.", "없는 문장"], 0
+# 없는 문장 번호를 고르면 한 번 더 시도하고 준비한 질문으로 채운다
+picked, calls["questions"] = [1, 3], 0
 begin("session-4", replace=True)
 assert calls["questions"] == 2
-assert [s["text"] for s in server.session["todo"][:2]] == ["맞춤 0", server.QUESTIONS["ko"]["fallback"][0]]
+texts = [s["text"] for s in server.session["todo"]]
+assert texts[0] == "맞춤 0" and {*texts[1:3]} < {*server.QUESTIONS["ko"]["experience"]}, texts  # 서로 다른 공통 질문
+
+# 두 질문이 같은 경험을 물으면 한 번 더 만들고, 그래도 같으면 그대로 쓴다
+picked, calls["questions"] = [1, 1], 0
+begin("session-4", replace=True)
+assert calls["questions"] == 2
+assert [s["text"] for s in server.session["todo"][:2]] == ["맞춤 0", "맞춤 1"]
 
 # Ollama가 꺼져 있으면 면접을 남기지 않는다
 broken = True
