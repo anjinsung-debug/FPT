@@ -4,6 +4,7 @@
 """
 import io
 import json
+import os
 import sys
 import threading
 import time
@@ -258,5 +259,6 @@ app.mount("/", StaticFiles(directory=ROOT.parent / "frontend", html=True))
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     threading.Thread(target=forget_idle, daemon=True).start()
-    print(f"면접 화면: http://localhost:{config.PORT}  (끝내려면 Ctrl+C)")
-    uvicorn.run(app, host="127.0.0.1", port=config.PORT, log_level="warning")
+    port = int(os.environ.get("PORT", config.PORT))
+    print(f"면접 서버 실행 중: {port}")
+    uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")
