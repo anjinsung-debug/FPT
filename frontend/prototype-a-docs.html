@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Interview Simulator 프로토타입 A</title>
+<style>
+  :root { --ink: #17302e; --soft: #4d6361; --line: #b9c9c6; --wash: #e6eeec; --main: #17605a; --rec: #b3341f; --room: #0f2422; --on-room: #eef5f3; --on-room-soft: #a9c4c0; --mark: #ffe9a8; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #fff; color: var(--ink); font: 16px/1.65 Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+  :lang(vi) { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  :lang(ko), :lang(en) { font-family: Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  h1, h2, h3, p, ol, dl, dd { margin: 0; }
+  h1 { font-size: 28px; line-height: 1.35; }
+  h1:focus, h2:focus { outline: none; }
+  h2 { font-size: 20px; }
+  h3 { font-size: 16px; }
+
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 64px; padding: 8px 24px; background: var(--wash); }
+  header .tag { margin-right: auto; background: #fff; }
+  .langs { display: flex; gap: 4px; }
+  .langs button { min-height: 44px; padding: 8px 12px; border-color: transparent; background: none; font-weight: 400; }
+  .langs button[aria-pressed=true] { background: #fff; border-color: var(--main); font-weight: 700; }
+  main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 860px; margin: 0 auto; padding: 28px 24px 56px; }
+  footer { padding: 12px 24px; text-align: center; font-size: 14px; color: var(--soft); }
+  .screen { flex: 1; display: flex; flex-direction: column; gap: 28px; }
+  .stack { display: flex; flex-direction: column; gap: 28px; }
+  .center { align-items: center; justify-content: center; text-align: center; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+  .tag { padding: 1px 10px; border-radius: 999px; background: var(--wash); color: var(--main); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .card { padding: 20px; border: 1.5px solid var(--line); border-radius: 12px; }
+
+  .steps { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 24px; padding: 0; list-style: none; counter-reset: step; font-size: 14px; color: var(--soft); }
+  .steps li { display: flex; align-items: center; gap: 8px; counter-increment: step; }
+  .steps li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--line); border-radius: 50%; font-size: 13px; font-weight: 700; }
+  .steps li:not(:last-child)::after { content: ""; width: 16px; height: 1.5px; background: var(--line); }
+  .steps li.done::before { content: "✓"; border-color: var(--main); background: var(--wash); color: var(--main); }
+  .steps li[aria-current] { color: var(--ink); font-weight: 700; }
+  .steps li[aria-current]::before { border-color: var(--main); background: var(--main); color: #fff; }
+
+  button { font: inherit; font-weight: 700; min-height: 48px; padding: 10px 22px; border: 1.5px solid var(--main); border-radius: 8px; background: #fff; color: var(--main); cursor: pointer; }
+  button.main { background: var(--main); color: #fff; }
+  button.plain { border-color: transparent; background: none; }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend, .label { display: block; padding: 0; margin-bottom: 8px; font-weight: 700; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .choices label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .choices label:has(:checked) { border-color: var(--main); background: var(--wash); font-weight: 700; }
+  .choices input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--main); }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .row .label { margin: 0 auto 0 0; }
+  textarea { display: block; width: 100%; min-height: 200px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; color: inherit; resize: vertical; }
+  textarea[aria-invalid=true] { border-color: var(--rec); }
+  .file { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .file p { flex: 1; }
+  .hint { margin-top: 6px; font-size: 14px; color: var(--soft); }
+  .error { margin-top: 6px; color: var(--rec); font-weight: 700; }
+  .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; padding: 16px 20px; border-radius: 12px; background: var(--wash); }
+  .facts dt { color: var(--soft); }
+  .facts dd { font-weight: 700; }
+  .device { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+  .device div { flex: 1 1 240px; }
+  .meter { height: 12px; margin-top: 16px; border-radius: 6px; background: var(--wash); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--main); transform-origin: left; transform: scaleX(var(--lv, 0)); }
+  .guide { display: grid; gap: 6px; margin-top: 8px; padding-left: 1.4em; }
+
+  .spinner { width: 44px; height: 44px; border: 4px solid var(--wash); border-top-color: var(--main); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .roombar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; }
+  .where { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+  .dots { display: flex; align-items: center; gap: 6px; margin-right: auto; }
+  .dots i { width: 10px; height: 10px; border: 1.5px solid var(--line); border-radius: 50%; }
+  .dots i.small { width: 7px; height: 7px; }
+  .dots i.done { border-color: var(--main); background: var(--main); }
+  .dots i.now { border-color: var(--main); box-shadow: 0 0 0 3px var(--wash); }
+  .roombar button { min-height: 44px; padding: 6px 12px; }
+
+  .stage { display: grid; gap: 16px; padding: 16px; border-radius: 16px; background: var(--room); color: var(--on-room); }
+  .tiles { position: relative; }
+  .tile { position: relative; overflow: hidden; border-radius: 12px; }
+  .them { display: grid; place-items: end center; width: 100%; aspect-ratio: 16 / 9; max-height: 44vh; background: radial-gradient(120% 90% at 50% 0%, #2f655f 0%, #1b3a37 62%, #152d2b 100%); }
+  .them svg { width: min(36%, 200px); fill: #cfe2de; }
+  .them.speaking { outline: 3px solid #7fd6c9; outline-offset: -3px; }
+  .me { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: clamp(96px, 24%, 180px); aspect-ratio: 4 / 3; border: 1.5px solid rgb(255 255 255 / .28); background: #0a1917; }
+  .nametag { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 1px 10px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: 13px; }
+  .eq { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .eq i { width: 3px; height: 30%; border-radius: 1px; background: #7fd6c9; }
+  .speaking .eq i { animation: eq .6s ease-in-out infinite alternate; }
+  .speaking .eq i:nth-child(2) { animation-delay: -.25s; }
+  .speaking .eq i:nth-child(3) { animation-delay: -.45s; }
+  @keyframes eq { to { height: 100%; } }
+  .wave { display: flex; align-items: center; gap: 3px; height: 44%; }
+  .wave i { width: 4px; height: 100%; border-radius: 2px; background: #5d7f7a; transform: scaleY(.12); }
+  .wave.sim i { background: #ff8f78; animation: level .9s ease-in-out infinite alternate; }
+  .wave.live i { background: #ff8f78; transform: scaleY(calc(.12 + var(--lv, 0) * var(--k, 1))); }
+  @keyframes level { from { transform: scaleY(.15); } to { transform: scaleY(.95); } }
+  .question { font-size: 24px; line-height: 1.5; font-weight: 700; }
+  .stage .question { max-width: 28em; margin: 0 auto; font-size: 22px; text-align: center; }
+  .status { text-align: center; color: var(--on-room-soft); }
+  .status:empty { display: none; }
+  .timer { text-align: center; font-weight: 700; color: #ff9d88; font-variant-numeric: tabular-nums; }
+  .timer::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #ff6b4f; animation: blink 1.2s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .stage button { border-color: rgb(255 255 255 / .45); background: transparent; color: #fff; }
+  .stage button.main { border-color: #fff; background: #fff; color: var(--room); }
+  .stage :focus-visible { outline-color: #fff; }
+  .stage textarea { min-height: 150px; border-color: transparent; background: #fff; color: var(--ink); }
+  .stage .hint { color: var(--on-room-soft); }
+  .stage .error { color: #ffb3a3; }
+
+  .answer { padding: 16px 18px; border-radius: 8px; background: var(--wash); }
+  mark { padding: 1px 2px; border-radius: 3px; background: var(--mark); color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  .summary { margin-top: 8px; font-size: 20px; line-height: 1.6; }
+  .scores { display: grid; gap: 16px; margin-top: 12px; }
+  .score { display: grid; grid-template-columns: minmax(8em, 15em) 1fr 4.4em; gap: 4px 16px; align-items: center; }
+  .score small { display: block; font-size: 14px; line-height: 1.4; color: var(--soft); }
+  .track { height: 12px; border-radius: 6px; background: var(--wash); overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--main); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .reportgrid { display: grid; gap: 16px; margin-top: 12px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tabs button { min-height: 44px; padding: 6px 14px; border-color: var(--line); color: var(--ink); font-weight: 400; text-align: left; }
+  .tabs button span { display: none; }
+  .tabs button[aria-selected=true] { border-color: var(--main); background: var(--main); color: #fff; }
+  .tabs button em { margin-left: 8px; font-style: normal; }
+  .panel { display: grid; gap: 24px; }
+  .qtext { font-size: 20px; font-weight: 700; }
+  .part h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .part.boxed { padding: 16px 18px; border: 1.5px dashed var(--line); border-radius: 8px; }
+  .fb { display: grid; gap: 12px; }
+  .fb div { padding: 14px 16px; border-left: 4px solid var(--main); border-radius: 8px; background: #f5f8f7; }
+  .fb .fix { border-left-color: #a15c00; }
+  .fb dt { font-weight: 700; }
+
+  dialog { max-width: 420px; padding: 28px; border: 0; border-radius: 12px; color: inherit; }
+  dialog::backdrop { background: rgb(23 48 46 / .55); }
+  dialog p { margin: 8px 0 24px; }
+
+  @media (min-width: 880px) {
+    .reportgrid { grid-template-columns: 250px minmax(0, 1fr); align-items: start; }
+    .tabs { flex-direction: column; flex-wrap: nowrap; }
+    .tabs button { padding: 10px 14px; }
+    .tabs button span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 1.45; }
+  }
+  @media (max-width: 560px) {
+    header { padding: 8px 16px; }
+    main { padding: 20px 16px 40px; }
+    .row { gap: 4px; }
+    .row button { padding: 10px 12px; }
+    .card { padding: 16px; }
+    .stage { padding: 12px; }
+    .question { font-size: 21px; }
+    .stage .question { font-size: 19px; }
+    .score { grid-template-columns: 1fr 4.4em; }
+    .score .name { grid-column: 1 / -1; }
+    .qtext { font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; } .wave.sim i { transform: scaleY(.5); } }
+</style>
+</head>
+<body>
+<header>
+  <b>AI Interview Simulator</b>
+  <span class="tag" data-t="variant"></span>
+  <div class="langs" id="langs" role="group">
+    <button type="button" data-ui="ko" lang="ko">한국어</button>
+    <button type="button" data-ui="en" lang="en">English</button>
+    <button type="button" data-ui="vi" lang="vi">Tiếng Việt</button>
+  </div>
+</header>
+
+<main>
+  <ol class="steps" id="steps">
+    <li data-t="stepSetup"></li>
+    <li data-t="stepInterview"></li>
+    <li data-t="stepResult"></li>
+  </ol>
+
+  <form class="screen" id="start" novalidate>
+    <div class="head">
+      <h1 tabindex="-1" data-t="setup"></h1>
+      <p class="tag" id="prepStep"></p>
+    </div>
+
+    <div class="stack" id="prep1">
+      <div>
+        <h2 tabindex="-1" id="prep1Title" data-t="prep1"></h2>
+        <p class="hint" data-t="lead"></p>
+      </div>
+      <fieldset>
+        <legend data-t="interviewLang"></legend>
+        <div class="choices">
+          <label lang="ko"><input type="radio" name="lang" value="ko" checked>한국어</label>
+          <label lang="en"><input type="radio" name="lang" value="en">English</label>
+          <label lang="vi"><input type="radio" name="lang" value="vi">Tiếng Việt</label>
+        </div>
+        <p class="hint" data-t="interviewLangHint"></p>
+      </fieldset>
+      <fieldset>
+        <legend data-t="job"></legend>
+        <div class="choices">
+          <label><input type="radio" name="job" value="dev" checked><span data-t="dev"></span></label>
+          <label><input type="radio" name="job" value="marketing"><span data-t="marketing"></span></label>
+          <label><input type="radio" name="job" value="sales"><span data-t="sales"></span></label>
+        </div>
+      </fieldset>
+      <div>
+        <div class="row">
+          <label class="label" for="resume" data-t="resume"></label>
+          <button type="button" id="upload" data-t="upload"></button>
+          <button type="button" class="plain" id="sample" data-t="useSample"></button>
+          <input type="file" id="file" accept=".txt,.pdf,.docx" hidden>
+        </div>
+        <textarea id="resume" aria-describedby="resumeHint resumeError"></textarea>
+        <div role="status"><div class="file" id="fileBox" hidden><p id="fileNote"></p><button type="button" class="plain" id="removeFile" data-t="removeFile"></button></div></div>
+        <p class="error" id="resumeError" role="alert" data-t="resumeError" hidden></p>
+        <div class="under"><p class="hint" id="resumeHint" data-t="resumeHint"></p><p class="hint" id="count"></p></div>
+      </div>
+      <div class="actions"><button type="button" class="main" id="toStep2" data-t="toStep2"></button></div>
+    </div>
+
+    <div class="stack" id="prep2" hidden>
+      <h2 tabindex="-1" id="prep2Title" data-t="prep2"></h2>
+      <dl class="facts">
+        <dt data-t="interviewLang"></dt><dd id="factLang"></dd>
+        <dt data-t="job"></dt><dd id="factJob"></dd>
+        <dt data-t="resume"></dt><dd id="factResume"></dd>
+      </dl>
+      <div class="card">
+        <div class="device">
+          <div>
+            <h3 data-t="micTitle"></h3>
+            <p id="micMsg" role="status"></p>
+          </div>
+          <button type="button" id="mic" data-t="mic"></button>
+        </div>
+        <div class="meter" id="micMeter" aria-hidden="true" hidden><i></i></div>
+      </div>
+      <div class="card">
+        <h3 data-t="guideTitle"></h3>
+        <ol class="guide" id="guide"></ol>
+      </div>
+      <div class="actions">
+        <button type="button" id="back" data-t="back"></button>
+        <button type="button" class="main" id="begin" data-t="begin"></button>
+      </div>
+    </div>
+  </form>
+
+  <section class="screen center" id="loading" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <h1 tabindex="-1" id="loadingText"></h1>
+    <p data-t="wait"></p>
+  </section>
+
+  <div class="roombar" id="roombar" hidden>
+    <p class="where"><b id="stepLabel"></b><span class="tag" id="followTag" data-t="followTag" hidden></span></p>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <button type="button" class="plain" id="quit" data-t="quit"></button>
+  </div>
+
+  <section class="screen" id="room" hidden>
+    <div class="stage">
+      <div class="tiles">
+        <div class="tile them" id="them" role="img">
+          <svg viewBox="0 0 120 104" aria-hidden="true"><circle cx="60" cy="36" r="24"/><path d="M10 104c0-26 22-40 50-40s50 14 50 40z"/></svg>
+          <span class="nametag"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span data-t="interviewer"></span></span>
+        </div>
+        <div class="tile me">
+          <div class="wave" id="wave" aria-hidden="true"></div>
+          <span class="nametag" data-t="me"></span>
+        </div>
+      </div>
+      <h1 class="question" tabindex="-1" data-question></h1>
+      <p class="status" id="roomMsg" role="status"></p>
+      <p class="timer" id="timer" hidden><span data-t="recordingNow"></span> <span id="time">0:00</span></p>
+      <div id="typedBox" hidden>
+        <label class="label" for="typed" data-t="typedLabel"></label>
+        <textarea id="typed" aria-describedby="typedNote typedError"></textarea>
+        <p class="hint" id="typedNote" data-t="typedNote"></p>
+        <p class="error" id="typedError" role="alert" data-t="typedEmpty" hidden></p>
+      </div>
+      <div class="controls">
+        <button type="button" id="replay" data-t="replay"></button>
+        <button type="button" class="main" id="record" data-t="record"></button>
+        <button type="button" class="main" id="stop" data-t="stop" hidden></button>
+        <button type="button" id="typeMode"></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="check" hidden>
+    <h1 tabindex="-1" data-t="check"></h1>
+    <div>
+      <div class="label" data-t="question"></div>
+      <p data-question></p>
+    </div>
+    <div>
+      <div class="label"><span data-t="myAnswer"></span> <span class="tag" id="sampleTag" data-t="example"></span></div>
+      <p class="answer" id="answerText"></p>
+      <p class="hint" id="answerHint"></p>
+    </div>
+    <div class="actions">
+      <button type="button" id="retry" data-t="retry"></button>
+      <button type="button" class="main" id="next"></button>
+    </div>
+  </section>
+
+  <section class="screen" id="report" hidden>
+    <div>
+      <h1 tabindex="-1" data-t="report"></h1>
+      <p class="hint" id="reportMeta"></p>
+    </div>
+    <div class="card">
+      <h2 data-t="overall"></h2>
+      <p class="summary" id="summary"></p>
+    </div>
+    <div>
+      <h2 data-t="scores"></h2>
+      <div class="scores" id="scores"></div>
+      <p class="hint" data-t="practice"></p>
+    </div>
+    <div>
+      <h2 data-t="feedback"></h2>
+      <div class="reportgrid">
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <div class="card panel" id="panel" role="tabpanel" tabindex="0"></div>
+      </div>
+    </div>
+    <div>
+      <div class="actions"><button type="button" class="main" id="again" data-t="again"></button></div>
+      <p class="hint" style="text-align:right" data-t="notSaved"></p>
+    </div>
+  </section>
+</main>
+
+<footer data-t="footer"></footer>
+
+<dialog id="quitDialog" aria-labelledby="quitTitle">
+  <h2 id="quitTitle" data-t="quitTitle"></h2>
+  <p id="quitText"></p>
+  <div class="actions">
+    <button type="button" id="stay" data-t="stay"></button>
+    <button type="button" class="main" id="leave" data-t="quit"></button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+};
+// 같은 글자는 다시 쓰지 않는다. 화면 낭독기가 상태 문구를 되풀이해 읽지 않게 한다
+const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+// 화면 언어에 따라 글자가 달라지는 요소. key는 TEXT의 이름, fill은 글자를 돌려주는 함수다. render()가 다시 채운다
+const keyed = (node, key) => { node.dataset.t = key; return node; };
+const live = (node, fill) => { node.dataset.live = ""; node.fill = fill; return node; };
+
+// 화면 문구. 새 문구는 세 언어에 같은 이름으로 추가한다. 베트남어는 원어민 확인이 필요하다
+const TEXT = {
+  ko: {
+    title: "AI Interview Simulator 프로토타입 A", variant: "A · 문서 기준", chooseUi: "화면 언어", quit: "면접 끝내기",
+    stepsLabel: "진행 단계", stepSetup: "준비", stepInterview: "면접", stepResult: "결과",
+    setup: "면접 준비", stepOf: (n, all) => `${all}단계 중 ${n}단계`, prep1: "언어, 직무, 자기소개서", prep2: "마이크 확인과 진행 안내",
+    lead: "자기소개서를 넣으면 AI 면접관이 내용에 맞춰 질문합니다.",
+    interviewLang: "면접 언어", interviewLangHint: "질문, 답변, 피드백에 쓰는 언어입니다. 화면 언어는 위쪽에서 따로 바꿉니다.",
+    job: "희망 직무", dev: "IT 개발", marketing: "마케팅", sales: "영업·고객 응대",
+    resume: "자기소개서", useSample: "예시 넣기", upload: "파일 올리기", removeFile: "파일 빼기", resumePlaceholder: "자기소개서를 붙여넣거나 파일을 올리세요",
+    fileType: "TXT, PDF, DOCX 파일만 올릴 수 있습니다.", fileSize: "5MB보다 작은 파일을 올려주세요.", fileEmpty: "파일에 글이 없습니다. 다른 파일을 올리거나 직접 붙여넣으세요.",
+    fileRead: name => `${name}의 내용을 불러왔습니다. 확인하고 필요하면 고치세요.`, fileAttached: name => `${name} 파일을 올렸습니다. 프로토타입에서는 PDF와 DOCX의 내용을 읽지 않습니다.`,
+    resumeError: "자기소개서를 입력하거나 파일을 올려야 면접을 시작할 수 있습니다.", resumeHint: "TXT, PDF, DOCX, 5MB 이하. 면접이 끝나고 화면을 닫으면 삭제됩니다.", chars: n => `${n}자`,
+    toStep2: "다음", back: "이전", begin: "면접 시작",
+    micTitle: "마이크", mic: "마이크 확인", micIdle: "면접을 시작하기 전에 마이크가 작동하는지 확인할 수 있습니다.",
+    micAsking: "마이크를 확인하고 있습니다. 브라우저가 물으면 허용을 눌러 주세요.", micOk: "마이크가 작동합니다. 말하면 막대가 움직입니다.",
+    micBlocked: "마이크를 쓸 수 없습니다. 브라우저의 마이크 권한과 연결을 확인하세요. 이대로 시작하면 글로 답변합니다.",
+    guideTitle: "진행 안내",
+    guide: ["기본 질문 5개가 나옵니다. 답변에 따라 꼬리 질문이 질문마다 한 번까지 이어집니다.", "질문은 글과 음성으로 나오고, 다시 들을 수 있습니다.", "답변을 마치면 글로 바뀐 내용을 확인하고 다시 답변할 수 있습니다.", "면접이 끝나면 항목별 점수와 답변별 피드백이 나옵니다. 내용은 저장되지 않습니다."],
+    preparing: "질문을 준비하고 있습니다", analyzing: "답변을 분석하고 있습니다", wait: "잠시만 기다려 주세요.",
+    interviewer: "AI 면접관", me: "나", reading: "질문을 읽고 있습니다", ready: "준비되면 답변을 시작하세요", replay: "다시 듣기", record: "답변 시작",
+    recordingNow: "녹음 중", stop: "답변 마치기", followTag: "꼬리 질문",
+    typeMode: "글로 답변", voiceMode: "말로 답변", typedLabel: "답변 입력", typedNote: "예시 답변이 들어 있습니다. 고쳐 쓸 수 있습니다.",
+    typedEmpty: "답변이 비어 있습니다. 답변을 입력한 뒤 마쳐 주세요.", micBlockedAnswer: "마이크를 쓸 수 없어 글로 답변합니다.",
+    check: "답변 확인", question: "질문", myAnswer: "내 답변", example: "예시",
+    answerHint: "음성을 글로 바꾼 결과입니다. 잘못 바뀌었으면 다시 답변하세요.", answerHintTyped: "직접 입력한 답변입니다. 고치려면 다시 답변하세요.",
+    retry: "다시 답변", next: "다음 질문", viewReport: "리포트 보기",
+    report: "면접 결과", answersDone: n => `확인한 답변 ${n}개`, overall: "총평", summaryLead: "경험을 솔직하게 설명했습니다.",
+    practice: "AI가 매긴 연습용 참고 점수입니다. 실제 합격 여부를 뜻하지 않습니다.",
+    scores: "항목별 점수", relevance: "질문 적합성", specificity: "구체성", logic: "논리", jobFit: "직무 연관성",
+    relevanceDesc: "질문에 맞게 답했는가", specificityDesc: "상황, 행동, 결과가 드러나는가", logicDesc: "흐름이 자연스럽고 근거가 있는가", jobFitDesc: "희망 직무와 연결되는가",
+    relevanceTip: "질문이 묻는 것부터 먼저 답하면 더 좋습니다.", specificityTip: "본인이 한 행동과 결과를 숫자로 말하면 더 설득력이 있습니다.", logicTip: "상황, 한 일, 결과 순서로 말하면 더 이해하기 쉽습니다.", jobFitTip: "경험을 희망 직무와 이어서 말하면 더 설득력이 있습니다.",
+    feedback: "답변별 피드백", reviseFirst: "먼저 고칠 답변", reviseNote: "점수가 가장 낮은 답변입니다. 이 답변부터 고쳐 보세요.", pickAnswer: "질문 고르기", markHint: "밑줄을 긋고 색을 칠한 부분은 아래 '고칠 점'이 가리키는 곳입니다.",
+    typedNotice: "프로토타입에서는 직접 쓴 답변을 분석하지 않습니다. 아래 내용은 예시 답변을 기준으로 한 것입니다.",
+    followNote: n => `질문 ${n}의 답변에 본인이 한 일이 빠져 있어 다시 물은 질문입니다.`,
+    good: "잘한 점", fix: "고칠 점", better: "더 나은 답변 예시", betterHint: "괄호 안은 답변에 없던 내용이라 직접 채워야 합니다. 없는 경험은 지어내지 않습니다.",
+    again: "새 면접 시작", notSaved: "결과는 저장되지 않습니다. 새 면접을 시작하거나 화면을 닫으면 사라집니다.",
+    footer: "프로토타입입니다. AI와 음성은 연결되지 않았고, 질문과 답변, 결과는 모두 예시입니다. 마이크는 소리 크기를 보여 주는 데만 쓰고 녹음하지 않습니다.",
+    quitTitle: "면접을 끝낼까요?", quitSome: "지금까지 확인한 답변으로 리포트를 만듭니다.", quitNone: "확인한 답변이 없어 리포트 없이 처음 화면으로 돌아갑니다.", stay: "계속하기",
+    qShort: n => `질문 ${n}`, qOf: (n, all) => `질문 ${n} / ${all}`, qFollow: n => `질문 ${n}의 꼬리 질문`
+  },
+  en: {
+    title: "AI Interview Simulator Prototype A", variant: "A · Follows the documents", chooseUi: "Display language", quit: "End interview",
+    stepsLabel: "Progress", stepSetup: "Set up", stepInterview: "Interview", stepResult: "Results",
+    setup: "Set up your interview", stepOf: (n, all) => `Step ${n} of ${all}`, prep1: "Language, job, and cover letter", prep2: "Microphone check and guide",
+    lead: "Add your cover letter and the AI interviewer will ask questions based on it.",
+    interviewLang: "Interview language", interviewLangHint: "The language of the questions, your answers, and the feedback. Change the display language at the top of the page.",
+    job: "Target job", dev: "IT development", marketing: "Marketing", sales: "Sales and customer service",
+    resume: "Cover letter", useSample: "Use example", upload: "Upload file", removeFile: "Remove file", resumePlaceholder: "Paste your cover letter or upload a file",
+    fileType: "Upload a TXT, PDF, or DOCX file.", fileSize: "Upload a file smaller than 5 MB.", fileEmpty: "This file has no text. Upload another file or paste your cover letter.",
+    fileRead: name => `Loaded the text from ${name}. Check it and edit if needed.`, fileAttached: name => `Uploaded ${name}. This prototype does not read PDF or DOCX files.`,
+    resumeError: "Add your cover letter or upload a file to start the interview.", resumeHint: "TXT, PDF, or DOCX, up to 5 MB. Deleted when you finish the interview and close this page.", chars: n => n === 1 ? "1 character" : `${n} characters`,
+    toStep2: "Next", back: "Back", begin: "Start interview",
+    micTitle: "Microphone", mic: "Check microphone", micIdle: "You can check that your microphone works before the interview starts.",
+    micAsking: "Checking your microphone. If the browser asks, choose Allow.", micOk: "Your microphone works. The bar moves when you speak.",
+    micBlocked: "The microphone cannot be used. Check the browser's microphone permission and the connection. If you start now, you will type your answers.",
+    guideTitle: "How it works",
+    guide: ["There are 5 main questions. Depending on your answer, each one may be followed by one follow-up question.", "Each question is shown as text and read aloud. You can listen again.", "After you answer, you check the text of your answer and can answer again.", "At the end you get scores and feedback on each answer. Nothing is saved."],
+    preparing: "Preparing your questions", analyzing: "Reviewing your answers", wait: "This will take a moment.",
+    interviewer: "AI interviewer", me: "You", reading: "Reading the question aloud", ready: "Start your answer when you are ready", replay: "Listen again", record: "Start answer",
+    recordingNow: "Recording", stop: "Finish answer", followTag: "Follow-up",
+    typeMode: "Type answer", voiceMode: "Speak answer", typedLabel: "Your answer", typedNote: "An example answer is filled in. You can edit it.",
+    typedEmpty: "Your answer is empty. Type an answer, then finish.", micBlockedAnswer: "The microphone cannot be used, so type your answer.",
+    check: "Check your answer", question: "Question", myAnswer: "Your answer", example: "Example",
+    answerHint: "This is your speech turned into text. If it is wrong, answer again.", answerHintTyped: "This is the answer you typed. To change it, answer again.",
+    retry: "Answer again", next: "Next question", viewReport: "View report",
+    report: "Interview results", answersDone: n => n === 1 ? "1 answer checked" : `${n} answers checked`, overall: "Overall", summaryLead: "You described your experience honestly.",
+    practice: "These are practice scores given by AI. They do not show whether you would be hired.",
+    scores: "Scores", relevance: "Relevance", specificity: "Specificity", logic: "Logic", jobFit: "Job fit",
+    relevanceDesc: "Did you answer what was asked?", specificityDesc: "Are the situation, your action, and the result clear?", logicDesc: "Does the answer flow naturally and give reasons?", jobFitDesc: "Does it connect to your target job?",
+    relevanceTip: "Start with a direct answer to what was asked.", specificityTip: "Using numbers to explain what you did and what changed would make your answers more convincing.", logicTip: "Describe the situation, then what you did, then the result, so your answers are easier to follow.", jobFitTip: "Connect each experience to your target job to make your answers more convincing.",
+    feedback: "Feedback on each answer", reviseFirst: "Revise first", reviseNote: "This answer scored lowest. Start your revision here.", pickAnswer: "Choose a question", markHint: "The underlined, highlighted part is what “What to improve” below refers to.",
+    typedNotice: "This prototype does not review answers you write yourself. The notes below are for the example answer.",
+    followNote: n => `Asked again because your answer to question ${n} did not say what you did yourself.`,
+    good: "What went well", fix: "What to improve", better: "A stronger answer", betterHint: "Parts in parentheses were not in your answer, so you need to fill them in. Experience you do not have is never made up.",
+    again: "Start a new interview", notSaved: "Results are not saved. They disappear when you start a new interview or close this page.",
+    footer: "This is a prototype. AI and speech are not connected, and all questions, answers, and results are examples. The microphone is used only to show the sound level, and nothing is recorded.",
+    quitTitle: "End the interview?", quitSome: "Your report will use the answers you have finished so far.", quitNone: "You have not finished an answer yet, so you will go back to the start without a report.", stay: "Keep going",
+    qShort: n => `Question ${n}`, qOf: (n, all) => `Question ${n} of ${all}`, qFollow: n => `Follow-up to question ${n}`
+  },
+  vi: {
+    title: "Bản mẫu AI Interview Simulator A", variant: "A · Theo tài liệu", chooseUi: "Ngôn ngữ hiển thị", quit: "Kết thúc phỏng vấn",
+    stepsLabel: "Tiến trình", stepSetup: "Chuẩn bị", stepInterview: "Phỏng vấn", stepResult: "Kết quả",
+    setup: "Chuẩn bị phỏng vấn", stepOf: (n, all) => `Bước ${n} / ${all}`, prep1: "Ngôn ngữ, vị trí, thư xin việc", prep2: "Kiểm tra micro và hướng dẫn",
+    lead: "Hãy nhập thư xin việc, người phỏng vấn AI sẽ đặt câu hỏi dựa trên nội dung đó.",
+    interviewLang: "Ngôn ngữ phỏng vấn", interviewLangHint: "Đây là ngôn ngữ của câu hỏi, câu trả lời và nhận xét. Bạn có thể đổi ngôn ngữ hiển thị ở phía trên.",
+    job: "Vị trí mong muốn", dev: "Phát triển CNTT", marketing: "Marketing", sales: "Bán hàng và chăm sóc khách hàng",
+    resume: "Thư xin việc", useSample: "Dùng ví dụ", upload: "Tải tệp lên", removeFile: "Bỏ tệp", resumePlaceholder: "Dán thư xin việc hoặc tải tệp lên",
+    fileType: "Chỉ có thể tải lên tệp TXT, PDF hoặc DOCX.", fileSize: "Hãy tải lên tệp nhỏ hơn 5 MB.", fileEmpty: "Tệp này không có nội dung chữ. Hãy tải tệp khác hoặc dán trực tiếp.",
+    fileRead: name => `Đã lấy nội dung từ ${name}. Hãy kiểm tra và chỉnh sửa nếu cần.`, fileAttached: name => `Đã tải lên ${name}. Bản mẫu này không đọc nội dung tệp PDF và DOCX.`,
+    resumeError: "Hãy nhập thư xin việc hoặc tải tệp lên để bắt đầu phỏng vấn.", resumeHint: "TXT, PDF, DOCX, tối đa 5 MB. Nội dung sẽ bị xóa khi bạn kết thúc phỏng vấn và đóng trang này.", chars: n => `${n} ký tự`,
+    toStep2: "Tiếp theo", back: "Quay lại", begin: "Bắt đầu phỏng vấn",
+    micTitle: "Micro", mic: "Kiểm tra micro", micIdle: "Bạn có thể kiểm tra micro trước khi bắt đầu phỏng vấn.",
+    micAsking: "Đang kiểm tra micro. Nếu trình duyệt hỏi, hãy chọn Cho phép.", micOk: "Micro hoạt động. Khi bạn nói, thanh bên dưới sẽ chuyển động.",
+    micBlocked: "Không dùng được micro. Hãy kiểm tra quyền micro của trình duyệt và kết nối. Nếu bắt đầu như thế này, bạn sẽ trả lời bằng cách gõ.",
+    guideTitle: "Hướng dẫn",
+    guide: ["Có 5 câu hỏi chính. Tùy câu trả lời, mỗi câu có thể có thêm tối đa một câu hỏi phụ.", "Câu hỏi được hiển thị bằng chữ và đọc thành tiếng. Bạn có thể nghe lại.", "Sau khi trả lời, bạn kiểm tra nội dung đã chuyển thành văn bản và có thể trả lời lại.", "Khi phỏng vấn kết thúc, bạn nhận được điểm theo tiêu chí và nhận xét cho từng câu trả lời. Nội dung không được lưu."],
+    preparing: "Đang chuẩn bị câu hỏi", analyzing: "Đang phân tích câu trả lời", wait: "Vui lòng chờ một chút.",
+    interviewer: "Người phỏng vấn AI", me: "Bạn", reading: "Đang đọc câu hỏi", ready: "Hãy bắt đầu trả lời khi bạn sẵn sàng", replay: "Nghe lại", record: "Bắt đầu trả lời",
+    recordingNow: "Đang ghi âm", stop: "Trả lời xong", followTag: "Câu hỏi phụ",
+    typeMode: "Trả lời bằng cách gõ", voiceMode: "Trả lời bằng giọng nói", typedLabel: "Nhập câu trả lời", typedNote: "Đã có sẵn câu trả lời ví dụ. Bạn có thể sửa lại.",
+    typedEmpty: "Câu trả lời đang trống. Hãy nhập câu trả lời rồi bấm xong.", micBlockedAnswer: "Không dùng được micro nên bạn trả lời bằng cách gõ.",
+    check: "Kiểm tra câu trả lời", question: "Câu hỏi", myAnswer: "Câu trả lời của bạn", example: "Ví dụ",
+    answerHint: "Đây là lời nói của bạn được chuyển thành văn bản. Nếu chưa đúng, hãy trả lời lại.", answerHintTyped: "Đây là câu trả lời bạn đã gõ. Nếu muốn sửa, hãy trả lời lại.",
+    retry: "Trả lời lại", next: "Câu hỏi tiếp theo", viewReport: "Xem báo cáo",
+    report: "Kết quả phỏng vấn", answersDone: n => `Đã kiểm tra ${n} câu trả lời`, overall: "Nhận xét chung", summaryLead: "Bạn đã trình bày kinh nghiệm một cách chân thật.",
+    practice: "Đây là điểm tham khảo do AI chấm để luyện tập, không cho biết bạn có trúng tuyển hay không.",
+    scores: "Điểm theo tiêu chí", relevance: "Đúng trọng tâm", specificity: "Tính cụ thể", logic: "Tính logic", jobFit: "Phù hợp vị trí",
+    relevanceDesc: "Câu trả lời có đúng với điều được hỏi không?", specificityDesc: "Có rõ tình huống, việc bạn đã làm và kết quả không?", logicDesc: "Mạch trả lời có tự nhiên và có căn cứ không?", jobFitDesc: "Có liên quan đến vị trí mong muốn không?",
+    relevanceTip: "Hãy trả lời thẳng vào điều được hỏi trước.", specificityTip: "Câu trả lời sẽ thuyết phục hơn nếu bạn dùng số liệu để nói về việc mình đã làm và kết quả đạt được.", logicTip: "Hãy nói theo thứ tự tình huống, việc bạn đã làm, rồi kết quả để câu trả lời dễ hiểu hơn.", jobFitTip: "Hãy liên hệ kinh nghiệm với vị trí mong muốn để câu trả lời thuyết phục hơn.",
+    feedback: "Nhận xét từng câu trả lời", reviseFirst: "Nên sửa trước", reviseNote: "Câu trả lời này có điểm thấp nhất. Hãy bắt đầu sửa từ đây.", pickAnswer: "Chọn câu hỏi", markHint: "Phần được gạch chân và tô màu là phần mà mục “Cần cải thiện” bên dưới nhắc đến.",
+    typedNotice: "Bản mẫu này không phân tích câu trả lời bạn tự viết. Nội dung bên dưới dựa trên câu trả lời ví dụ.",
+    followNote: n => `Câu hỏi này được hỏi lại vì câu trả lời cho câu ${n} chưa nói rõ việc chính bạn đã làm.`,
+    good: "Điểm tốt", fix: "Cần cải thiện", better: "Ví dụ câu trả lời tốt hơn", betterHint: "Phần trong ngoặc là nội dung chưa có trong câu trả lời nên bạn cần tự điền. Kinh nghiệm bạn không có sẽ không được bịa ra.",
+    again: "Bắt đầu phỏng vấn mới", notSaved: "Kết quả không được lưu và sẽ mất khi bạn bắt đầu phỏng vấn mới hoặc đóng trang này.",
+    footer: "Đây là bản mẫu. AI và giọng nói chưa được kết nối, mọi câu hỏi, câu trả lời và kết quả đều là ví dụ. Micro chỉ dùng để hiển thị âm lượng và không ghi âm.",
+    quitTitle: "Kết thúc phỏng vấn?", quitSome: "Báo cáo sẽ dựa trên những câu bạn đã trả lời xong.", quitNone: "Bạn chưa trả lời xong câu nào nên sẽ quay lại màn hình đầu mà không có báo cáo.", stay: "Tiếp tục",
+    qShort: n => `Câu hỏi ${n}`, qOf: (n, all) => `Câu hỏi ${n} / ${all}`, qFollow: n => `Câu hỏi phụ của câu ${n}`
+  }
+};
+const QUESTIONS = {
+  ko: {
+    first: "자기소개를 해주세요.",
+    dev: ["팀 프로젝트에서 로그인 기능을 맡았다고 하셨습니다. 가장 어려웠던 문제는 무엇이었나요?", "그 프로젝트에서 사용한 기술을 고른 이유는 무엇인가요?"],
+    marketing: ["동아리 SNS를 운영했다고 하셨습니다. 가장 효과가 좋았던 활동은 무엇이었나요?", "그 활동의 대상을 어떻게 정했나요?"],
+    sales: ["카페에서 일했다고 하셨습니다. 불만이 있는 손님을 어떻게 응대했나요?", "목표를 정하고 달성했던 경험을 말해주세요."],
+    last: ["팀원과 의견이 달랐을 때 어떻게 해결했나요?", "이 직무에 지원한 이유는 무엇인가요?"],
+    follow: "그때 본인이 직접 한 일을 조금 더 자세히 말해주세요."
+  },
+  en: {
+    first: "Please introduce yourself.",
+    dev: ["You worked on the login feature in a team project. What was the hardest problem?", "Why did you choose the technologies you used in that project?"],
+    marketing: ["You ran your club's social media. Which activity worked best?", "How did you decide who that activity was for?"],
+    sales: ["You worked at a café. How did you help an unhappy customer?", "Tell me about a goal you set and reached."],
+    last: ["How did you handle a disagreement with a teammate?", "Why are you applying for this role?"],
+    follow: "Could you tell me more about what you personally did?"
+  },
+  vi: {
+    first: "Bạn hãy giới thiệu về bản thân.",
+    dev: ["Bạn đã phụ trách chức năng đăng nhập trong một dự án nhóm. Vấn đề khó nhất là gì?", "Vì sao bạn chọn những công nghệ đã dùng trong dự án đó?"],
+    marketing: ["Bạn đã quản lý mạng xã hội của câu lạc bộ. Hoạt động nào hiệu quả nhất?", "Bạn đã xác định đối tượng của hoạt động đó như thế nào?"],
+    sales: ["Bạn đã làm việc ở quán cà phê. Bạn đã xử lý thế nào khi khách hàng không hài lòng?", "Hãy kể về một mục tiêu bạn đã đặt ra và đạt được."],
+    last: ["Bạn đã giải quyết thế nào khi bất đồng ý kiến với thành viên trong nhóm?", "Vì sao bạn ứng tuyển vào vị trí này?"],
+    follow: "Bạn có thể nói rõ hơn về việc chính bạn đã làm lúc đó không?"
+  }
+};
+
+// 음성을 글로 바꾼 결과의 예시. [ ] 안은 리포트의 '고칠 점'이 가리키는 부분이다
+const ANSWERS = {
+  ko: {
+    first: "안녕하세요. 올해 졸업을 앞둔 4학년입니다. 팀 프로젝트와 아르바이트를 하면서 맡은 일을 끝까지 해낸다는 말을 자주 들었습니다. [앞으로도 열심히 배우겠습니다.]",
+    dev: ["로그인이 자꾸 풀리는 문제가 가장 어려웠습니다. 사용자가 다시 로그인해야 해서 불편하다는 말이 많았고, [팀원들과 함께 원인을 찾아서 해결했습니다.]", "팀원 대부분이 파이썬을 써 본 적이 있어서 파이썬으로 만들었습니다. 새로 배우는 시간을 줄여야 한 학기 안에 끝낼 수 있다고 생각했습니다. [다른 기술은 따로 비교해 보지 않았습니다.]"],
+    marketing: ["신입생 모집 기간에 올린 동아리 소개 게시물이 가장 효과가 좋았습니다. 평소보다 반응이 훨씬 많았고, [동아리원들이 다 같이 준비해서 올렸습니다.]", "지난해에 들어온 동아리원들에게 가입한 계기를 물어봤습니다. 대부분 1학년 1학기에 SNS를 보고 들어왔다고 해서 신입생을 대상으로 정했습니다. [다른 학년은 생각하지 않았습니다.]"],
+    sales: ["주문한 음료가 늦게 나와서 화가 난 손님이 있었습니다. 주문이 한꺼번에 몰린 시간이었고, [매장에서 잘 응대해서 손님이 이해해 주셨습니다.]", "카페에서 계절 메뉴를 하루에 20잔 파는 것을 목표로 정했습니다. [주문을 받을 때마다 새 메뉴를 한 번씩 권했고,] 2주 뒤에는 하루 평균 25잔을 팔았습니다."],
+    last: ["팀 과제에서 발표 주제를 두고 의견이 둘로 나뉜 적이 있습니다. 저는 두 의견의 장점과 단점을 표로 정리해서 회의에 가져갔고, [그 표를 보면서 이야기를 잘 나눴습니다.]", "[이 직무가 제 적성에 잘 맞는다고 생각해서 지원했습니다.] 학교에서 배운 것을 실제 일에 써 보고 싶고, 입사한 뒤에도 꾸준히 배우겠습니다."],
+    follow: {
+      dev: "저는 로그인 기록을 모아서 30분이 지나면 로그인이 풀린다는 것을 찾았습니다. 그래서 로그인 유지 시간을 다시 설정하고 직접 테스트했습니다. [그 뒤로는 문제가 줄었습니다.]",
+      marketing: "저는 게시물 주제를 정하는 일을 맡았습니다. 신입생이 자주 묻는 질문 열 가지를 모아서, 질문 하나에 답 하나를 담은 카드로 만들었습니다. [그랬더니 문의가 많이 왔습니다.]",
+      sales: "저는 먼저 늦어진 것을 사과하고 3분 정도 더 걸린다고 알려드렸습니다. 기다리시는 동안 물을 드렸고, 음료가 나오자 제가 직접 자리로 가져다드렸습니다. [손님도 괜찮다고 하셨습니다.]"
+    }
+  },
+  en: {
+    first: "Hello. I'm a senior and I graduate this year. Through team projects and part-time work, people often told me that I finish what I start. [I will keep working hard and learning.]",
+    dev: ["The hardest problem was that users kept getting logged out. Many of them complained that they had to sign in again, and [my teammates and I found the cause and fixed it.]", "Most of my teammates had used Python before, so we built it in Python. I thought we could only finish within the semester if we saved the time needed to learn something new. [We did not compare it with other options.]"],
+    marketing: ["The club introduction posts we uploaded during the recruiting period worked best. They got far more reactions than usual, and [all the club members prepared and posted them together.]", "I asked the members who joined last year why they joined. Most said they found us on social media in their first semester, so I chose first-year students. [I did not think about other years.]"],
+    sales: ["One customer was angry because their drink came out late. It was a time when many orders came in at once, and [the store handled it well, so the customer understood.]", "At the café, I set a goal of selling 20 cups of the seasonal drink a day. [I recommended the new drink every time I took an order,] and two weeks later we sold 25 cups a day on average."],
+    last: ["In a team assignment, we were split between two presentation topics. I made a table of the strengths and weaknesses of both ideas and brought it to the meeting, and [we had a good discussion looking at it.]", "[I applied because I think this role fits me well.] I want to use what I learned at school in real work, and I will keep learning after I join."],
+    follow: {
+      dev: "I collected the login records and found that users were logged out after 30 minutes. So I changed the session setting and tested it myself. [After that, the problem happened less often.]",
+      marketing: "I was in charge of choosing the topics. I collected the ten questions new students ask most and made cards with one question and one answer each. [After that, we received many inquiries.]",
+      sales: "First I apologized for the delay and told the customer it would take about three more minutes. I offered water while they waited, and when the drink was ready I brought it to their table myself. [The customer said it was fine.]"
+    }
+  },
+  vi: {
+    first: "Xin chào. Em là sinh viên năm cuối, sẽ tốt nghiệp trong năm nay. Qua các dự án nhóm và công việc làm thêm, em thường được nhận xét là người luôn hoàn thành việc được giao. [Em sẽ tiếp tục cố gắng học hỏi.]",
+    dev: ["Khó nhất là lỗi người dùng liên tục bị đăng xuất. Nhiều người phàn nàn vì phải đăng nhập lại, và [em cùng các bạn trong nhóm đã tìm ra nguyên nhân rồi sửa.]", "Hầu hết các bạn trong nhóm đã từng dùng Python nên nhóm em chọn Python. Em nghĩ phải giảm thời gian học công nghệ mới thì mới kịp hoàn thành trong một học kỳ. [Nhóm em không so sánh với công nghệ khác.]"],
+    marketing: ["Hiệu quả nhất là các bài giới thiệu câu lạc bộ đăng trong đợt tuyển thành viên mới. Lượng tương tác cao hơn hẳn bình thường, và [cả câu lạc bộ đã cùng nhau chuẩn bị và đăng bài.]", "Em đã hỏi các thành viên tham gia năm ngoái về lý do họ đăng ký. Phần lớn nói rằng họ biết đến câu lạc bộ qua mạng xã hội trong học kỳ đầu, nên em chọn tân sinh viên làm đối tượng. [Em không nghĩ đến sinh viên các năm khác.]"],
+    sales: ["Có một vị khách tức giận vì đồ uống ra chậm. Lúc đó đơn hàng dồn về cùng một lúc, và [cửa hàng đã xử lý tốt nên khách thông cảm.]", "Ở quán cà phê, em đặt mục tiêu bán 20 ly món theo mùa mỗi ngày. [Mỗi lần nhận đơn em đều giới thiệu món mới,] và hai tuần sau quán bán trung bình 25 ly mỗi ngày."],
+    last: ["Trong một bài tập nhóm, nhóm em từng chia làm hai ý kiến về chủ đề thuyết trình. Em lập bảng so sánh ưu và nhược điểm của hai ý kiến rồi mang đến buổi họp, và [cả nhóm đã trao đổi rất tốt dựa trên bảng đó.]", "[Em ứng tuyển vì nghĩ rằng công việc này phù hợp với mình.] Em muốn áp dụng những gì đã học ở trường vào công việc thực tế, và sau khi vào làm em sẽ tiếp tục học hỏi."],
+    follow: {
+      dev: "Em đã thu thập nhật ký đăng nhập và phát hiện người dùng bị đăng xuất sau 30 phút. Vì vậy em chỉnh lại thời gian giữ đăng nhập và tự kiểm thử. [Sau đó lỗi xảy ra ít hơn.]",
+      marketing: "Em phụ trách chọn chủ đề bài đăng. Em tổng hợp mười câu hỏi mà tân sinh viên hay hỏi nhất và làm thành dạng thẻ, mỗi thẻ một câu hỏi và một câu trả lời. [Sau đó có rất nhiều bạn nhắn hỏi.]",
+      sales: "Trước tiên em xin lỗi vì để khách chờ và báo rằng cần khoảng ba phút nữa. Em mời khách một ly nước trong lúc chờ, và khi đồ uống xong em tự mang ra bàn. [Khách nói là không sao.]"
+    }
+  }
+};
+
+// 예시 점수. CRITERIA 순서다
+const REVIEW = {
+  first: [4, 3, 4, 2],
+  dev: [[4, 2, 3, 3], [4, 3, 4, 4]],
+  marketing: [[4, 2, 3, 3], [4, 4, 4, 3]],
+  sales: [[4, 2, 3, 3], [5, 5, 4, 4]],
+  last: [[4, 3, 4, 3], [3, 2, 3, 2]],
+  follow: { dev: [5, 4, 4, 4], marketing: [5, 4, 4, 4], sales: [5, 4, 4, 4] }
+};
+
+// 예시 피드백. 면접 언어로 보여준다. 답변마다 [잘한 점, 고칠 점] 순서다
+const FEEDBACK = {
+  ko: {
+    first: ["학년과 경험을 짧게 정리해 시작했습니다.", "표시한 부분은 누구나 할 수 있는 말입니다. 희망 직무와 이어지는 경험 한 가지로 끝내보세요."],
+    dev: [
+      ["어떤 문제였고 왜 불편했는지 먼저 말했습니다.", "표시한 부분에는 본인이 한 일이 없습니다. 팀이 아니라 내가 무엇을 했는지 말해보세요."],
+      ["기술을 고른 이유를 팀 상황과 일정에 이어서 말했습니다.", "표시한 부분은 약점으로 들릴 수 있습니다. 함께 생각한 다른 기술 한 가지와 고르지 않은 이유를 덧붙여보세요."]
+    ],
+    marketing: [
+      ["가장 효과가 좋았던 활동 하나를 골라 바로 답했습니다.", "표시한 부분에는 본인이 한 일이 없습니다. 준비 과정에서 내가 맡은 일을 말해보세요."],
+      ["동아리원에게 직접 물어본 결과를 근거로 대상을 정했다고 말했습니다.", "표시한 부분은 검토가 부족했다는 말로 들릴 수 있습니다. 다른 학년을 고르지 않은 이유를 한 문장으로 말해보세요."]
+    ],
+    sales: [
+      ["어떤 상황이었는지 먼저 짧게 설명했습니다.", "표시한 부분에는 본인이 한 일이 없습니다. 매장이 아니라 내가 어떻게 응대했는지 말해보세요."],
+      ["목표, 본인이 한 일, 결과를 숫자와 함께 말했습니다.", "표시한 부분에 실제로 어떤 말로 권했는지 한 가지 예를 넣으면 더 생생합니다."]
+    ],
+    last: [
+      ["의견이 나뉜 상황에서 본인이 먼저 한 행동을 말했습니다.", "표시한 부분에서 이야기가 끝나 결과를 알 수 없습니다. 어떤 주제로 정했고 발표가 어땠는지 말해보세요."],
+      ["지원한 이유를 첫 문장에서 바로 말했습니다.", "표시한 부분은 어느 직무에나 쓸 수 있는 말입니다. 앞에서 말한 경험 하나를 골라 이 직무와 이어서 말해보세요."]
+    ],
+    follow: {
+      dev: ["기록을 모으고, 원인을 찾고, 설정을 바꾼 순서로 본인이 한 일을 말했습니다.", "표시한 부분은 얼마나 줄었는지 알 수 없습니다. 횟수나 비율로 말해보세요."],
+      marketing: ["주제를 정하고 형식을 만든 본인의 역할을 분명히 말했습니다.", "표시한 부분은 얼마나 늘었는지 알 수 없습니다. 문의 수나 지원자 수로 말해보세요."],
+      sales: ["사과하고, 남은 시간을 알리고, 직접 가져다드린 행동을 순서대로 말했습니다.", "표시한 부분 뒤에 이 경험에서 배운 점을 덧붙여보세요. 그 뒤로 응대를 어떻게 바꿨는지 말하면 좋습니다."]
+    }
+  },
+  en: {
+    first: ["You opened with a short summary of your year and experience.", "The highlighted part is something anyone could say. End with one experience that connects to your target job."],
+    dev: [
+      ["You first said what the problem was and why it bothered users.", "The highlighted part does not say what you did. Say what you did yourself, not what the team did."],
+      ["You tied your technology choice to your team's situation and schedule.", "The highlighted part can sound like a weakness. Add one other option you considered and why you did not choose it."]
+    ],
+    marketing: [
+      ["You picked the one activity that worked best and answered right away.", "The highlighted part does not say what you did. Say what your own part in the preparation was."],
+      ["You based your choice of audience on what club members told you directly.", "The highlighted part can sound like you did not look into it enough. Give one sentence on why you did not choose other years."]
+    ],
+    sales: [
+      ["You briefly explained the situation first.", "The highlighted part does not say what you did. Say how you handled it yourself, not how the store did."],
+      ["You gave your goal, what you did, and the result, with numbers.", "Add one example of the words you actually used to the highlighted part to make it more vivid."]
+    ],
+    last: [
+      ["You said what you did first when opinions were divided.", "The story ends at the highlighted part, so the result is unclear. Say which topic you chose and how the presentation went."],
+      ["You gave your reason for applying in the first sentence.", "The highlighted part could be said about any job. Pick one experience you mentioned earlier and connect it to this job."]
+    ],
+    follow: {
+      dev: ["You described what you did in order: you collected the records, found the cause, and changed the setting.", "The highlighted part does not say how much the problem went down. Give a count or a percentage."],
+      marketing: ["You made your own role clear: choosing the topics and creating the format.", "The highlighted part does not say how much inquiries went up. Give the number of inquiries or applicants."],
+      sales: ["You described what you did in order: you apologized, said how long it would take, and brought the drink yourself.", "After the highlighted part, add what you learned from this experience. Say how you changed the way you serve customers afterward."]
+    }
+  },
+  vi: {
+    first: ["Bạn mở đầu bằng cách tóm tắt ngắn gọn năm học và kinh nghiệm của mình.", "Phần được tô màu là câu ai cũng có thể nói. Hãy kết thúc bằng một kinh nghiệm liên quan đến vị trí mong muốn."],
+    dev: [
+      ["Bạn đã nói trước vấn đề là gì và vì sao nó gây bất tiện.", "Phần được tô màu chưa nói việc bạn đã làm. Hãy nói chính bạn đã làm gì, không phải cả nhóm."],
+      ["Bạn đã giải thích lý do chọn công nghệ dựa trên tình hình của nhóm và tiến độ.", "Phần được tô màu có thể bị xem là điểm yếu. Hãy nêu thêm một công nghệ khác bạn đã cân nhắc và lý do không chọn."]
+    ],
+    marketing: [
+      ["Bạn đã chọn một hoạt động hiệu quả nhất và trả lời ngay.", "Phần được tô màu chưa nói việc bạn đã làm. Hãy nói phần việc bạn phụ trách trong quá trình chuẩn bị."],
+      ["Bạn đã xác định đối tượng dựa trên những gì hỏi trực tiếp các thành viên câu lạc bộ.", "Phần được tô màu có thể khiến người nghe nghĩ bạn chưa cân nhắc kỹ. Hãy nói trong một câu vì sao bạn không chọn sinh viên các năm khác."]
+    ],
+    sales: [
+      ["Bạn đã giải thích ngắn gọn tình huống trước.", "Phần được tô màu chưa nói việc bạn đã làm. Hãy nói chính bạn đã xử lý thế nào, không phải cửa hàng."],
+      ["Bạn đã nêu mục tiêu, việc mình đã làm và kết quả kèm theo số liệu.", "Hãy thêm vào phần được tô màu một ví dụ về câu bạn đã thực sự dùng để giới thiệu, câu trả lời sẽ sinh động hơn."]
+    ],
+    last: [
+      ["Bạn đã nói việc mình làm đầu tiên khi ý kiến trong nhóm bị chia rẽ.", "Câu chuyện dừng ở phần được tô màu nên chưa rõ kết quả. Hãy nói nhóm đã chọn chủ đề nào và buổi thuyết trình diễn ra thế nào."],
+      ["Bạn đã nêu lý do ứng tuyển ngay trong câu đầu tiên.", "Phần được tô màu có thể dùng cho bất kỳ vị trí nào. Hãy chọn một kinh nghiệm bạn đã kể ở trên và liên hệ với vị trí này."]
+    ],
+    follow: {
+      dev: ["Bạn đã kể việc mình làm theo thứ tự: thu thập nhật ký, tìm nguyên nhân, rồi chỉnh cài đặt.", "Phần được tô màu chưa cho biết lỗi giảm bao nhiêu. Hãy nêu số lần hoặc tỷ lệ."],
+      marketing: ["Bạn đã nói rõ vai trò của mình: chọn chủ đề và tạo định dạng bài đăng.", "Phần được tô màu chưa cho biết số lượng tăng bao nhiêu. Hãy nêu số tin nhắn hỏi hoặc số người đăng ký."],
+      sales: ["Bạn đã kể việc mình làm theo thứ tự: xin lỗi, báo thời gian chờ, rồi tự mang đồ uống ra.", "Sau phần được tô màu, hãy nói thêm điều bạn học được từ kinh nghiệm này và cách bạn thay đổi việc phục vụ khách sau đó."]
+    }
+  }
+};
+
+// 더 나은 답변 예시. 면접 언어로 보여준다. 답변에 없던 내용은 지어내지 않고 괄호로 비워 둔다
+const BETTER = {
+  ko: {
+    first: "안녕하세요. 올해 졸업을 앞둔 4학년입니다. 팀 프로젝트와 아르바이트를 하면서 맡은 일을 끝까지 해낸다는 말을 자주 들었습니다. 자기소개서에 쓴 경험에서도 결과가 나올 때까지 일을 놓지 않았고, 이 점을 지원한 직무에서도 살리고 싶습니다.",
+    dev: ["로그인이 자꾸 풀리는 문제가 가장 어려웠습니다. 사용자가 다시 로그인해야 해서 불편하다는 말이 많았습니다. 저는 로그인 기록을 모아 30분이 지나면 풀린다는 것을 찾았고, 유지 시간 설정을 고친 뒤 직접 테스트했습니다.", "팀원 대부분이 파이썬을 써 본 적이 있어서 파이썬으로 만들었습니다. (함께 생각한 다른 기술)도 살펴봤지만 새로 배우는 데 시간이 걸려, 한 학기 안에 끝내기 위해 고르지 않았습니다."],
+    marketing: ["신입생 모집 기간에 올린 동아리 소개 게시물이 가장 효과가 좋았습니다. 저는 게시물 주제를 맡아 신입생이 자주 묻는 질문 열 가지를 카드로 만들었고, 평소보다 반응이 훨씬 많았습니다.", "지난해에 들어온 동아리원들에게 가입한 계기를 물어봤습니다. 대부분 1학년 1학기에 SNS를 보고 들어왔다고 해서 신입생을 대상으로 정했습니다. 다른 학년은 (고르지 않은 이유) 때문에 이번에는 넣지 않았습니다."],
+    sales: ["주문한 음료가 늦게 나와서 화가 난 손님이 있었습니다. 저는 먼저 사과하고 3분 정도 더 걸린다고 알려드린 뒤, 음료가 나오자 직접 자리로 가져다드렸습니다. 손님도 괜찮다고 하셨습니다.", "카페에서 계절 메뉴를 하루에 20잔 파는 것을 목표로 정했습니다. 주문을 받을 때마다 “(실제로 권한 말)”이라고 새 메뉴를 권했고, 2주 뒤에는 하루 평균 25잔을 팔았습니다."],
+    last: ["팀 과제에서 발표 주제를 두고 의견이 둘로 나뉜 적이 있습니다. 저는 두 의견의 장점과 단점을 표로 정리해서 회의에 가져갔습니다. 그 표를 보고 (정한 주제)로 정했고, 발표는 (결과)였습니다.", "(앞에서 말한 경험 한 가지)를 하면서 이 직무의 일이 저와 맞는다고 느껴 지원했습니다. 학교에서 배운 것을 실제 일에 써 보고 싶고, 입사한 뒤에도 꾸준히 배우겠습니다."],
+    follow: {
+      dev: "저는 로그인 기록을 모아서 30분이 지나면 로그인이 풀린다는 것을 찾았습니다. 그래서 로그인 유지 시간을 다시 설정하고 직접 테스트했습니다. 그 뒤로 같은 문의가 (횟수나 비율)만큼 줄었습니다.",
+      marketing: "저는 게시물 주제를 정하는 일을 맡았습니다. 신입생이 자주 묻는 질문 열 가지를 모아서, 질문 하나에 답 하나를 담은 카드로 만들었습니다. 그 뒤로 문의가 (문의 수나 지원자 수)로 늘었습니다.",
+      sales: "저는 먼저 늦어진 것을 사과하고 3분 정도 더 걸린다고 알려드렸습니다. 기다리시는 동안 물을 드렸고, 음료가 나오자 제가 직접 자리로 가져다드렸습니다. 그 뒤로는 주문이 몰리면 (바꾼 응대 방법)부터 합니다."
+    }
+  },
+  en: {
+    first: "Hello. I'm a senior and I graduate this year. Through team projects and part-time work, people often told me that I finish what I start. In the experience I wrote about in my cover letter, I also kept going until there was a result, and I want to bring that to the job I am applying for.",
+    dev: ["The hardest problem was that users kept getting logged out. Many of them complained that they had to sign in again. I collected the login records, found that users were logged out after 30 minutes, changed the session setting, and tested it myself.", "Most of my teammates had used Python before, so we built it in Python. We also looked at (another option you considered), but learning it would have taken time, so we did not choose it in order to finish within the semester."],
+    marketing: ["The club introduction posts we uploaded during the recruiting period worked best. I was in charge of the topics and turned the ten questions new students ask most into cards, and the posts got far more reactions than usual.", "I asked the members who joined last year why they joined. Most said they found us on social media in their first semester, so I chose first-year students. I left out other years this time because (your reason)."],
+    sales: ["One customer was angry because their drink came out late. I apologized first, told them it would take about three more minutes, and brought the drink to their table myself when it was ready. The customer said it was fine.", "At the café, I set a goal of selling 20 cups of the seasonal drink a day. Every time I took an order, I recommended the new drink by saying “(the words you actually used),” and two weeks later we sold 25 cups a day on average."],
+    last: ["In a team assignment, we were split between two presentation topics. I made a table of the strengths and weaknesses of both ideas and brought it to the meeting. Looking at it, we chose (the topic you chose), and the presentation (how it went).", "I applied because (one experience you mentioned earlier) showed me that this kind of work suits me. I want to use what I learned at school in real work, and I will keep learning after I join."],
+    follow: {
+      dev: "I collected the login records and found that users were logged out after 30 minutes. So I changed the session setting and tested it myself. After that, the same complaint went down by (a count or a percentage).",
+      marketing: "I was in charge of choosing the topics. I collected the ten questions new students ask most and made cards with one question and one answer each. After that, inquiries went up to (the number of inquiries or applicants).",
+      sales: "First I apologized for the delay and told the customer it would take about three more minutes. I offered water while they waited, and when the drink was ready I brought it to their table myself. Since then, when orders pile up, I start with (what you changed)."
+    }
+  },
+  vi: {
+    first: "Xin chào. Em là sinh viên năm cuối, sẽ tốt nghiệp trong năm nay. Qua các dự án nhóm và công việc làm thêm, em thường được nhận xét là người luôn hoàn thành việc được giao. Trong kinh nghiệm em viết ở thư xin việc, em cũng theo đến cùng cho tới khi có kết quả, và em muốn phát huy điều đó ở vị trí ứng tuyển.",
+    dev: ["Khó nhất là lỗi người dùng liên tục bị đăng xuất. Nhiều người phàn nàn vì phải đăng nhập lại. Em đã thu thập nhật ký đăng nhập, phát hiện người dùng bị đăng xuất sau 30 phút, chỉnh lại thời gian giữ đăng nhập và tự kiểm thử.", "Hầu hết các bạn trong nhóm đã từng dùng Python nên nhóm em chọn Python. Nhóm em cũng đã xem xét (một công nghệ khác đã cân nhắc), nhưng học công nghệ đó sẽ mất thời gian nên nhóm không chọn để kịp hoàn thành trong một học kỳ."],
+    marketing: ["Hiệu quả nhất là các bài giới thiệu câu lạc bộ đăng trong đợt tuyển thành viên mới. Em phụ trách chọn chủ đề và làm mười câu hỏi tân sinh viên hay hỏi nhất thành dạng thẻ, nhờ đó lượng tương tác cao hơn hẳn bình thường.", "Em đã hỏi các thành viên tham gia năm ngoái về lý do họ đăng ký. Phần lớn nói rằng họ biết đến câu lạc bộ qua mạng xã hội trong học kỳ đầu, nên em chọn tân sinh viên làm đối tượng. Lần này em chưa chọn sinh viên các năm khác vì (lý do của bạn)."],
+    sales: ["Có một vị khách tức giận vì đồ uống ra chậm. Em xin lỗi trước, báo rằng cần khoảng ba phút nữa, và khi đồ uống xong em tự mang ra bàn. Khách nói là không sao.", "Ở quán cà phê, em đặt mục tiêu bán 20 ly món theo mùa mỗi ngày. Mỗi lần nhận đơn em đều giới thiệu món mới bằng câu “(câu bạn đã thực sự nói)”, và hai tuần sau quán bán trung bình 25 ly mỗi ngày."],
+    last: ["Trong một bài tập nhóm, nhóm em từng chia làm hai ý kiến về chủ đề thuyết trình. Em lập bảng so sánh ưu và nhược điểm của hai ý kiến rồi mang đến buổi họp. Dựa trên bảng đó, nhóm đã chọn (chủ đề đã chọn), và buổi thuyết trình (kết quả).", "Em ứng tuyển vì qua (một kinh nghiệm bạn đã kể ở trên), em thấy công việc này phù hợp với mình. Em muốn áp dụng những gì đã học ở trường vào công việc thực tế, và sau khi vào làm em sẽ tiếp tục học hỏi."],
+    follow: {
+      dev: "Em đã thu thập nhật ký đăng nhập và phát hiện người dùng bị đăng xuất sau 30 phút. Vì vậy em chỉnh lại thời gian giữ đăng nhập và tự kiểm thử. Sau đó số phản ánh về lỗi này giảm (số lần hoặc tỷ lệ).",
+      marketing: "Em phụ trách chọn chủ đề bài đăng. Em tổng hợp mười câu hỏi mà tân sinh viên hay hỏi nhất và làm thành dạng thẻ, mỗi thẻ một câu hỏi và một câu trả lời. Sau đó số tin nhắn hỏi tăng lên (số tin nhắn hoặc số người đăng ký).",
+      sales: "Trước tiên em xin lỗi vì để khách chờ và báo rằng cần khoảng ba phút nữa. Em mời khách một ly nước trong lúc chờ, và khi đồ uống xong em tự mang ra bàn. Từ đó, mỗi khi đơn dồn về, em bắt đầu bằng (cách phục vụ bạn đã thay đổi)."
+    }
+  }
+};
+
+const SAMPLE = {
+  ko: {
+    dev: "팀 프로젝트에서 로그인 기능을 맡아 개발했습니다. 로그인이 자주 풀리는 문제를 찾아 팀원과 함께 해결했습니다.",
+    marketing: "동아리 SNS를 1년 동안 운영했습니다. 신입생을 위한 게시물을 기획하고 반응을 비교하며 내용을 바꿨습니다.",
+    sales: "카페에서 1년 동안 일했습니다. 손님의 불만을 끝까지 듣고, 바로 할 수 있는 해결 방법을 먼저 제안했습니다."
+  },
+  en: {
+    dev: "I built the login feature in a team project. I found out why users were often logged out and fixed the problem with my teammates.",
+    marketing: "I ran my club's social media for a year. I planned posts for new students, compared how people responded, and changed the content.",
+    sales: "I worked at a café for a year. I listened to each complaint in full, then offered a solution we could provide right away."
+  },
+  vi: {
+    dev: "Tôi đã phát triển chức năng đăng nhập trong một dự án nhóm. Tôi tìm ra nguyên nhân người dùng thường bị đăng xuất và cùng các bạn trong nhóm khắc phục.",
+    marketing: "Tôi đã quản lý mạng xã hội của câu lạc bộ trong một năm. Tôi lên kế hoạch bài đăng cho sinh viên mới, so sánh phản hồi và điều chỉnh nội dung.",
+    sales: "Tôi đã làm việc ở quán cà phê trong một năm. Tôi lắng nghe hết ý kiến của khách, rồi đề xuất cách giải quyết có thể làm ngay."
+  }
+};
+const LANG_NAMES = { ko: "한국어", en: "English", vi: "Tiếng Việt" };
+const CRITERIA = ["relevance", "specificity", "logic", "jobFit"];
+const MIC_TEXT = { idle: "micIdle", asking: "micAsking", ok: "micOk", blocked: "micBlocked" };
+const FOLLOW_AFTER = 1; // 질문 2 다음에 꼬리 질문 예시를 한 번 보여준다
+
+let ui = "ko", screen = "start", prep = 1, loadingKey = "preparing", listenKey = "reading", langChosen = false;
+let file = null; // { name, read, text }: read이면 내용이 입력칸에 들어간 상태
+let lang, job, steps = [], step = 0, answered = 0, tab = 0, weakest = null, seconds, wait, tick;
+let mode = "listen", lastKind = "voice"; // 면접 화면의 상태: listen(질문 듣기), voice(말로 답변), typed(글로 답변)
+const mic = { state: "idle" }; // idle(확인 전), asking, ok, blocked
+
+const picked = name => document.querySelector(`input[name=${name}]:checked`).value;
+const shortLabel = s => s.follow ? TEXT[ui].qFollow(s.n) : TEXT[ui].qShort(s.n);
+const mean = list => list.reduce((sum, n) => sum + n, 0) / list.length;
+const plain = text => text.replace(/[\[\]]/g, "");
+const clock = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+// 면접 언어로 된 글을 넣는다
+const said = (node, text) => { node.lang = lang; node.textContent = text; return node; };
+// 예시 자기소개서를 고치지 않았으면 어느 직무의 예시인지 돌려준다
+const sampleShown = () => Object.keys(SAMPLE[ui]).find(key => SAMPLE[ui][key] === $("resume").value);
+
+// 현재 상태를 고른 화면 언어로 그린다. 진행 상황과 초점은 건드리지 않는다
+function render() {
+  const t = TEXT[ui];
+  document.documentElement.lang = ui;
+  document.title = t.title;
+  document.querySelectorAll("[data-t]").forEach(node => put(node, t[node.dataset.t]));
+  document.querySelectorAll("[data-live]").forEach(node => put(node, node.fill(t)));
+  document.querySelectorAll("[data-ui]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ui === ui));
+  $("langs").setAttribute("aria-label", t.chooseUi);
+  $("steps").setAttribute("aria-label", t.stepsLabel);
+  $("them").setAttribute("aria-label", t.interviewer);
+  $("tabs").setAttribute("aria-label", t.pickAnswer);
+  $("resume").placeholder = t.resumePlaceholder;
+
+  const phase = screen === "report" ? 2 : screen === "start" || (screen === "loading" && loadingKey === "preparing") ? 0 : 1;
+  [...$("steps").children].forEach((li, i) => {
+    li.classList.toggle("done", i < phase);
+    i === phase ? li.setAttribute("aria-current", "step") : li.removeAttribute("aria-current");
+  });
+
+  $("prep1").hidden = prep !== 1;
+  $("prep2").hidden = prep !== 2;
+  put($("prepStep"), t.stepOf(prep, 2));
+  put($("count"), t.chars($("resume").value.length));
+  $("fileBox").hidden = !file;
+  put($("fileNote"), file ? t[file.read ? "fileRead" : "fileAttached"](file.name) : "");
+  put($("factLang"), LANG_NAMES[picked("lang")]);
+  put($("factJob"), t[picked("job")]);
+  put($("factResume"), file && !file.read ? file.name : t.chars($("resume").value.trim().length));
+  put($("micMsg"), t[MIC_TEXT[mic.state]]);
+  $("micMeter").hidden = mic.state !== "ok";
+  $("mic").disabled = mic.state === "asking";
+  $("guide").replaceChildren(...t.guide.map(line => el("li", "", line)));
+  put($("loadingText"), t[loadingKey]);
+
+  const interviewing = screen === "room" || screen === "check";
+  $("roombar").hidden = !interviewing;
+  if (!interviewing) return;
+  const s = steps[step];
+  const blocked = mic.state === "blocked";
+  put($("stepLabel"), t.qOf(s.n, steps.filter(one => !one.follow).length));
+  $("followTag").hidden = !s.follow;
+  $("dots").replaceChildren(...steps.map((one, i) => el("i", `${one.follow ? "small" : ""} ${i < step ? "done" : i === step ? "now" : ""}`)));
+  $("replay").hidden = $("record").hidden = mode !== "listen";
+  $("stop").hidden = mode === "listen";
+  $("typeMode").hidden = blocked;
+  put($("typeMode"), mode === "typed" ? t.voiceMode : t.typeMode);
+  $("typedBox").hidden = mode !== "typed";
+  $("timer").hidden = mode !== "voice";
+  put($("roomMsg"), mode === "listen" ? t[listenKey] : mode === "typed" && blocked ? t.micBlockedAnswer : "");
+  $("them").classList.toggle("speaking", mode === "listen" && listenKey === "reading");
+  $("wave").className = `wave${mode !== "voice" ? "" : mic.state === "ok" ? " live" : " sim"}`;
+  put($("next"), step === steps.length - 1 ? t.viewReport : t.next);
+  put($("answerHint"), s.typed ? t.answerHintTyped : t.answerHint);
+}
+
+function show(id) {
+  clearTimeout(wait);
+  clearInterval(tick);
+  screen = id;
+  document.querySelectorAll(".screen").forEach(s => s.hidden = s.id !== id);
+  render();
+  scrollTo(0, 0);
+  $(id).querySelector("h1").focus();
+}
+
+function load(key, then) {
+  loadingKey = key;
+  show("loading");
+  wait = setTimeout(then, 1500);
+}
+
+// 면접 준비 화면 안에서 단계를 바꾼다
+function toPrep(n) {
+  prep = n;
+  render();
+  scrollTo(0, 0);
+  $(`prep${n}Title`).focus();
+}
+
+// 마이크는 소리 크기를 보여 주는 데만 쓴다. 녹음하거나 어디로 보내지 않는다
+async function checkMic() {
+  stopMic();
+  mic.state = "asking";
+  render();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    ctx.resume();
+    stream.getAudioTracks()[0].onended = () => { stopMic(); mic.state = "blocked"; render(); };
+    Object.assign(mic, { state: "ok", stream, ctx, analyser, data: new Uint8Array(analyser.fftSize) });
+    meter();
+  } catch {
+    mic.state = "blocked"; // 권한 거부, 마이크 없음, 브라우저가 지원하지 않음
+  }
+  render();
+}
+function meter() {
+  if (mic.state !== "ok") return;
+  mic.analyser.getByteTimeDomainData(mic.data);
+  let sum = 0;
+  for (const v of mic.data) sum += (v - 128) ** 2;
+  // 보통 크기의 말소리가 막대의 절반쯤 오도록 키운다
+  const level = Math.min(1, Math.sqrt(sum / mic.data.length) / 128 * 4).toFixed(3);
+  $("micMeter").style.setProperty("--lv", level);
+  $("wave").style.setProperty("--lv", level);
+  mic.frame = requestAnimationFrame(meter);
+}
+function stopMic() {
+  cancelAnimationFrame(mic.frame);
+  if (mic.stream) mic.stream.getTracks().forEach(track => { track.onended = null; track.stop(); });
+  if (mic.ctx) mic.ctx.close();
+  Object.assign(mic, { state: "idle", stream: null, ctx: null, analyser: null });
+}
+
+function speak() {
+  clearTimeout(wait);
+  listenKey = "reading";
+  render();
+  wait = setTimeout(() => { listenKey = "ready"; render(); }, 3000);
+}
+
+function ask() {
+  document.querySelectorAll("[data-question]").forEach(node => said(node, steps[step].text));
+  mode = "listen";
+  show("room");
+  speak();
+}
+
+// kind는 voice(말로 답변) 또는 typed(글로 답변)
+function answer(kind) {
+  clearTimeout(wait);
+  clearInterval(tick);
+  const s = steps[step];
+  mode = lastKind = kind;
+  $("typedError").hidden = true;
+  if (kind === "voice") {
+    seconds = 0;
+    $("time").textContent = clock(0);
+    tick = setInterval(() => $("time").textContent = clock(++seconds), 1000);
+  } else {
+    $("typed").value = s.draft ?? plain(s.answer);
+    $("typed").lang = lang;
+  }
+  render();
+  (kind === "voice" ? $("stop") : $("typed")).focus();
+}
+
+// 확인한 답변에 예시 답변의 표시 부분이 그대로 있으면 그 부분을 강조한다
+function answerNode(s) {
+  const node = said(el("p", "answer"), "");
+  const quote = (s.answer.match(/\[([^\]]*)\]/) || [])[1];
+  const at = s.said.indexOf(quote);
+  if (at < 0) node.textContent = s.said;
+  else node.append(s.said.slice(0, at), el("mark", "", quote), s.said.slice(at + quote.length));
+  return node;
+}
+
+function detail(s) {
+  const [good, fix] = s.at(FEEDBACK[lang]);
+  const own = s.said !== plain(s.answer);
+  // 제목과 내용으로 된 한 덩어리
+  const part = (key, cls, ...body) => {
+    const box = el("section", `part ${cls}`);
+    const title = el("h3");
+    title.append(keyed(el("span"), key));
+    box.append(title, ...body);
+    return box;
+  };
+  const head = el("div");
+  head.append(said(el("p", "qtext"), s.text));
+  if (s === weakest) head.append(keyed(el("p", "hint"), "reviseNote"));
+  if (s.follow) head.append(live(el("p", "hint"), t => t.followNote(s.n)));
+
+  const text = answerNode(s);
+  const script = part("myAnswer", "", text);
+  if (!own) script.firstChild.append(keyed(el("span", "tag"), "example"));
+  if (text.querySelector("mark")) script.append(keyed(el("p", "hint"), "markHint"));
+  if (own) script.append(keyed(el("p", "hint"), "typedNotice"));
+
+  const list = el("dl", "fb");
+  const item = (cls, key, body) => {
+    const box = el("div", cls);
+    box.append(keyed(el("dt"), key), said(el("dd"), body));
+    return box;
+  };
+  list.append(item("good", "good", good), item("fix", "fix", fix));
+
+  const example = s.at(BETTER[lang]);
+  const better = part("better", "boxed", said(el("p"), example));
+  if (example.includes("(")) better.append(keyed(el("p", "hint"), "betterHint"));
+  return [head, script, list, better];
+}
+
+// 리포트에서 질문 하나를 골라 내용을 보여준다
+function pick(i, focus) {
+  tab = i;
+  [...$("tabs").children].forEach((b, n) => {
+    b.setAttribute("aria-selected", n === i);
+    b.tabIndex = n === i ? 0 : -1;
+  });
+  $("panel").setAttribute("aria-labelledby", `tab${i}`);
+  $("panel").replaceChildren(...detail(steps[i]));
+  render();
+  if (focus) $("tabs").children[i].focus();
+}
+
+function openReport() {
+  load("analyzing", () => {
+    const done = steps.slice(0, answered);
+    const values = CRITERIA.map((key, i) => mean(done.map(s => s.review[i])));
+    const lowest = CRITERIA[values.indexOf(Math.min(...values))];
+    // 먼저 고칠 답변: 평균 점수가 가장 낮은 답변. 같으면 앞의 답변. 답변이 하나뿐이면 표시하지 않는다
+    weakest = done.length > 1 ? done.reduce((a, s) => mean(s.review) < mean(a.review) ? s : a) : null;
+
+    live($("reportMeta"), t => `${LANG_NAMES[lang]} · ${t[job]} · ${t.answersDone(done.length)}`);
+    said($("summary"), `${TEXT[lang].summaryLead} ${TEXT[lang][lowest + "Tip"]}`);
+    $("scores").replaceChildren(...CRITERIA.map((key, i) => {
+      const row = el("div", "score");
+      const name = el("div", "name");
+      name.append(keyed(el("b"), key), keyed(el("small"), key + "Desc"));
+      const track = el("div", "track");
+      const bar = el("i");
+      bar.style.width = `${values[i] * 20}%`;
+      track.append(bar);
+      track.setAttribute("aria-hidden", "true");
+      row.append(name, track, el("b", "num", `${values[i].toFixed(1)} / 5`));
+      return row;
+    }));
+    $("tabs").replaceChildren(...done.map((s, i) => {
+      const b = el("button");
+      b.type = "button";
+      b.id = `tab${i}`;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-controls", "panel");
+      b.append(live(el("b"), () => shortLabel(s)));
+      if (s === weakest) b.append(keyed(el("em", "tag"), "reviseFirst"));
+      b.append(said(el("span"), s.text));
+      b.onclick = () => pick(i);
+      return b;
+    }));
+    pick(0);
+    show("report");
+  });
+}
+
+$("langs").onclick = e => {
+  const to = e.target.dataset.ui;
+  if (!to) return;
+  // 예시 자기소개서를 고치지 않았으면 새 언어의 예시로 바꾼다
+  const sample = sampleShown();
+  if (sample) $("resume").value = SAMPLE[to][sample];
+  ui = to;
+  // 면접 언어를 직접 고르기 전에는 화면 언어를 따라간다
+  if (!langChosen) document.querySelector(`input[name=lang][value=${ui}]`).checked = true;
+  render();
+};
+document.querySelectorAll("input[name=lang]").forEach(radio => radio.onchange = () => langChosen = true);
+// 예시를 넣은 채로 직무를 바꾸면 예시도 따라 바꾼다
+document.querySelectorAll("input[name=job]").forEach(radio => radio.onchange = () => sampleShown() && $("sample").onclick());
+
+function resumeError(key) {
+  $("resumeError").hidden = !key;
+  $("resume").setAttribute("aria-invalid", key === "resumeError");
+  if (key) $("resumeError").dataset.t = key;
+  render();
+}
+$("resume").oninput = () => resumeError(null);
+$("upload").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  $("file").value = ""; // 같은 파일을 다시 고를 수 있게 한다
+  if (!f) return;
+  const type = f.name.split(".").pop().toLowerCase();
+  if (!["txt", "pdf", "docx"].includes(type)) return resumeError("fileType");
+  if (f.size > 5 * 1024 * 1024) return resumeError("fileSize");
+  if (!f.size) return resumeError("fileEmpty");
+  if (type === "txt") {
+    const bytes = await f.arrayBuffer();
+    let text;
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { text = new TextDecoder("euc-kr").decode(bytes); } // 예전 메모장으로 저장한 한글 파일
+    if (!text.trim()) return resumeError("fileEmpty");
+    $("resume").value = text.trim();
+  }
+  file = { name: f.name, read: type === "txt", text: $("resume").value };
+  resumeError(null);
+};
+$("removeFile").onclick = () => {
+  if (file.read && $("resume").value === file.text) $("resume").value = ""; // 고쳐 쓴 글은 남긴다
+  file = null;
+  render();
+  $("upload").focus();
+};
+$("sample").onclick = () => {
+  file = null;
+  $("resume").value = SAMPLE[ui][picked("job")];
+  resumeError(null);
+};
+
+// 노션 임베드는 폼 제출을 막으므로 submit 대신 클릭으로 처리한다
+$("toStep2").onclick = () => {
+  const attached = file && !file.read;
+  if (!$("resume").value.trim() && !attached) {
+    resumeError("resumeError");
+    return $("resume").focus();
+  }
+  toPrep(2);
+};
+$("back").onclick = () => toPrep(1);
+$("mic").onclick = checkMic;
+$("begin").onclick = () => {
+  lang = picked("lang");
+  job = picked("job");
+  // at은 QUESTIONS, ANSWERS, REVIEW, FEEDBACK, BETTER에서 이 질문의 자리를 찾는다
+  steps = [t => t.first, t => t[job][0], t => t[job][1], t => t.last[0], t => t.last[1]].map((at, i) => ({ at, n: i + 1 }));
+  steps.splice(FOLLOW_AFTER + 1, 0, { at: t => t.follow[job], n: FOLLOW_AFTER + 1, follow: true });
+  steps.forEach(s => {
+    s.text = s.follow ? QUESTIONS[lang].follow : s.at(QUESTIONS[lang]);
+    s.answer = s.at(ANSWERS[lang]);
+    s.review = s.at(REVIEW);
+  });
+  step = answered = 0;
+  load("preparing", ask);
+};
+
+$("replay").onclick = speak;
+$("record").onclick = () => answer(mic.state === "blocked" ? "typed" : "voice");
+$("typeMode").onclick = () => answer(mode === "typed" ? "voice" : "typed");
+$("typed").oninput = () => {
+  steps[step].draft = $("typed").value;
+  $("typedError").hidden = true;
+};
+$("stop").onclick = () => {
+  const s = steps[step];
+  if (mode === "typed") {
+    const text = $("typed").value.trim();
+    if (!text) {
+      $("typedError").hidden = false;
+      return $("typed").focus();
+    }
+    s.said = text;
+  } else s.said = plain(s.answer);
+  s.typed = mode === "typed";
+  said($("answerText"), s.said);
+  $("sampleTag").hidden = s.said !== plain(s.answer);
+  show("check");
+};
+$("retry").onclick = () => {
+  show("room");
+  answer(mic.state === "blocked" ? "typed" : lastKind);
+};
+$("next").onclick = () => {
+  answered = ++step;
+  if (step === steps.length) { step--; openReport(); } else ask();
+};
+$("tabs").onkeydown = e => {
+  const count = $("tabs").children.length;
+  const to = { ArrowRight: tab + 1, ArrowDown: tab + 1, ArrowLeft: tab - 1, ArrowUp: tab - 1, Home: 0, End: count - 1 }[e.key];
+  if (to == null) return;
+  e.preventDefault();
+  pick((to + count) % count, true);
+};
+
+$("quit").onclick = () => {
+  $("quitText").textContent = answered ? TEXT[ui].quitSome : TEXT[ui].quitNone;
+  $("quitDialog").showModal();
+};
+$("stay").onclick = () => $("quitDialog").close();
+$("leave").onclick = () => {
+  $("quitDialog").close();
+  if (answered) return openReport();
+  prep = 1;
+  show("start");
+};
+// 이전 자기소개서, 답변, 리포트를 모두 지우고 처음으로 돌아간다
+$("again").onclick = () => {
+  $("start").reset();
+  file = null;
+  langChosen = false;
+  steps = [];
+  step = answered = 0;
+  prep = 1;
+  document.querySelector(`input[name=lang][value=${ui}]`).checked = true;
+  $("tabs").replaceChildren();
+  $("panel").replaceChildren();
+  $("summary").textContent = "";
+  stopMic();
+  show("start");
+};
+addEventListener("pagehide", stopMic);
+
+$("wave").replaceChildren(...Array.from({ length: 9 }, (_, i) => {
+  const bar = el("i");
+  bar.style.animationDelay = `-${(i * 0.37 % 1.8).toFixed(2)}s`;
+  bar.style.setProperty("--k", (0.45 + (i * 7 % 5) / 8).toFixed(2));
+  return bar;
+}));
+render();
+</script>
+</body>
+</html>
